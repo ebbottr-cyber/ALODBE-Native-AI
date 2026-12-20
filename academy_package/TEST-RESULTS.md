@@ -18,6 +18,7 @@ Tarih: 2026-12-20. Bu dosyadaki sonuçlar gerçekten çalıştırılmış testle
 | 3D ofis tarayıcı testi (regresyon) | **33/33 PASS** |
 | Telefondan erişim tarayıcı testi (regresyon) | **11/11 PASS** |
 | PowerShell sözdizimi (`install.ps1`, `verify.ps1`, `rollback.ps1`, uygulamanın `install.ps1` ve `update.ps1` betikleri) | **PASS** (pwsh ayrıştırıcı) |
+| Port çakışma denetimi (Tailscale serve dinleyicisi yok sayılır; 127.0.0.1 ve 0.0.0.0'daki diğer süreçler yakalanır), sahte bağlantılarla pwsh testi | **PASS** (4/4) |
 | Paket bütünlüğü (`checksums.sha256` ve uygulamanın `SHA256SUMS.txt` dosyası, pwsh `Get-FileHash`) | **PASS**, 0 uyuşmazlık |
 | Açılmış paketten temiz venv ve `python -I` ile testler | **143 test: 142 PASS, 1 NOT_RUN** |
 | Kurulumun Python adımları, V1.1.1 (şema 2) verisi üzerinde | **PASS** (aşağıda) |
@@ -69,7 +70,7 @@ Açılmış paketin uygulaması, V1.1.1 durumundaki (şema 2) bir veritabanı ve
 | Öğe | Neden |
 |---|---|
 | `install.ps1`, `verify.ps1` ve `rollback.ps1` betiklerinin Windows Server'da gerçek çalıştırması (zamanlanmış görev, servis durdurma ve başlatma, geri dönüş) | Windows yok. Yalnızca sözdizimi ve Python adımları test edildi. |
-| `update.ps1` ile 1.1.1'den 1.2.0'a gerçek Windows güncellemesi | Windows yok. Python adımları test edildi. |
+| `update.ps1` ile 1.1.1'den 1.2.0'a gerçek Windows güncellemesi | Windows yok. Python adımları test edildi. İlk paketin (SHA cdfa33e7…) kullanıcı sunucusundaki denemesi, Tailscale serve dinleyicisi yüzünden "port kullanılıyor" hatasıyla durdu; değişiklik yapılmadan servis eski sürümle yeniden başladı. Bu pakette düzeltildi. |
 | Sunucudaki gerçek modelle (Qwen3-4B) seviye sınavları ve gerçek başarı puanları | Hazırlama ortamında gerçek model yok. **Hiçbir ajan için gerçek sınav puanı yoktur.** |
 | Eğitim içeriğinin kaynaklardan birebir doğrulanması | İnternet erişimi yoktu. Bütün kayıtlar `onay_bekliyor`. |
 | Windows Job Object testi | Yalnızca Windows'ta çalışır. |

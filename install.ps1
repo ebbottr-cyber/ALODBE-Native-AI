@@ -118,10 +118,9 @@ if ($upgrade) {
 }
 
 Write-Step "Port $Port denetleniyor"
-$listener = Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue
+$listener = Get-ConflictingListener $Port
 if ($listener) {
-    $owner = Get-Process -Id ($listener | Select-Object -First 1).OwningProcess -ErrorAction SilentlyContinue
-    Fail "Port $Port başka bir süreç tarafından kullanılıyor ($($owner.ProcessName)). Mevcut servislere dokunulmadı."
+    Fail "Port $Port başka bir süreç tarafından kullanılıyor ($(Format-Listener $listener)). Mevcut servislere dokunulmadı."
 }
 Write-Ok "Port $Port boş"
 

@@ -91,10 +91,10 @@ if (Test-Path -LiteralPath $oldPy) {
 
 Write-Step 'Servis durduruluyor'
 Stop-OurTask $Root
-$listener = Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue
+$listener = Get-ConflictingListener $Port
 if ($listener) {
     if (Get-ScheduledTask -TaskName $script:TaskName -ErrorAction SilentlyContinue) { Start-ScheduledTask -TaskName $script:TaskName }
-    Fail "Port $Port hâlâ başka bir süreç tarafından kullanılıyor; güncelleme yapılmadı."
+    Fail "Port $Port hâlâ başka bir süreç tarafından kullanılıyor ($(Format-Listener $listener)); güncelleme yapılmadı."
 }
 Write-Ok 'Servis durdu'
 

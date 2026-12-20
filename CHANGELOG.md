@@ -12,6 +12,9 @@
 - CLI: `python -m alodbe academy import|status|approve|reject|rollback`.
 - Veritabanı şeması **3** (yalnızca ekleme): `training_packs`, `training_items`, `exam_questions`, `exam_runs`, `exam_answers`, `retraining_plans`.
 
+### Düzeltilenler
+- **Tailscale açıkken güncelleme duruyordu:** `tailscale serve` kendi Tailscale adresinde de 8765 portunu dinliyor. `update.ps1` ve `install.ps1` bunu yabancı bir süreç sanıp güncellemeyi durduruyordu. Artık yalnızca yerel (127.0.0.1, ::1) ve tüm adresleri (0.0.0.0, ::) dinleyen, Tailscale'e ait olmayan süreçler çakışma sayılıyor. Hata mesajı süreç adını ve PID'yi gösteriyor.
+
 ### Değişenler
 - `update.ps1`: V1.1.1 ve V1.2.0'dan güncelleme desteklenir. Göç sonrası şema 3 beklenir. Sağlık denetimine Akademi V2 uç noktası eklendi.
 - Geri alma yalnızca eğitim paketinin yazdığı bilgiyi pasifleştirir. Kullanıcının önceden var olan aynı içerikli bilgisine dokunulmaz.

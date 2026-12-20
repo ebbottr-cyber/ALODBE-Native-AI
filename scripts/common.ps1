@@ -137,3 +137,21 @@ function Stop-OurPython([string]$Root) {
 function Write-Utf8NoBom([string]$Path, [string]$Text) {
     [IO.File]::WriteAllText($Path, $Text, (New-Object Text.UTF8Encoding $false))
 }
+
+# 8765 portunu ALODBE ile çakışacak biçimde dinleyen süreçler. Yalnızca yerel (127.0.0.1, ::1) ve tüm
+# adresler (0.0.0.0, ::) sayılır. Tailscale'in 'tailscale serve' ile kendi Tailscale adresinde açtığı
+# dinleyici (100.x / fd7a:...) ALODBE'nin yerel portuyla çakışmaz ve sayılmaz (V1.1.1 telefondan erişim).
+function Get-ConflictingListener([int]$Port) {
+    $local = @('127.0.0.1', '::1', '0.0.0.0', '::')
+    @(Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue | Where-Object {
+        $name = (Get-Process -Id $_.OwningProcess -ErrorAction SilentlyContinue).ProcessName
+        ($local -contains [string]$_.LocalAddress) -and ($name -notmatch '^tailscale')
+    })
+}
+
+function Format-Listener($Listener) {
+    ($Listener | ForEach-Object {
+        $name = (Get-Process -Id $_.OwningProcess -ErrorAction SilentlyContinue).ProcessName
+        "$($_.LocalAddress):$($_.LocalPort) PID $($_.OwningProcess) $name"
+    }) -join '; '
+}

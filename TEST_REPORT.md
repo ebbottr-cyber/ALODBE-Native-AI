@@ -141,6 +141,7 @@ Ayrıntılı liste: `ALODBE-ACADEMY-V2.zip` içindeki `TEST-RESULTS.md` (kaynağ
 |---|---|
 | Tüm `.ps1` dosyalarının (12 dosya; `update.ps1`, `remote-access.ps1` ve Akademi paketinin `install/verify/rollback.ps1` betikleri dahil) ayrıştırıcı ile sözdizimi denetimi | PASS |
 | `Resolve-InstallRoot` (InstallDir düzeltmesi): açık yol, betik klasörü, `ALODBE_ROOT`, varsayılan yol ve yabancı klasör reddi | PASS (pwsh 7, Linux) |
+| `Get-ConflictingListener`: Tailscale serve dinleyicisi (100.x, fd7a:…) yok sayılır; 127.0.0.1 ve 0.0.0.0'daki diğer süreçler yakalanır (sahte bağlantılarla) | PASS (pwsh 7, Linux) |
 | Paket `SHA256SUMS.txt` doğrulama döngüsü | PASS (paketleme bölümüne bakın) |
 
 ## Paketleme denetimleri
