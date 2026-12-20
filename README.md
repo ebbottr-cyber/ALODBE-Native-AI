@@ -4,7 +4,7 @@ Bu dal yalnızca doğrulanmış kurulum paketlerini içerir. Kaynak kod `claude/
 
 | Dosya | Kaynak commit | SHA256 |
 |---|---|---|
-| `ALODBE-ACADEMY-V2.zip` (uygulama V1.2.0 + Akademi V2 eğitim paketleri) | ab6b0c0 | `cdfa33e75593105f767bb7c6336a71b5b24501ef6709bda48e11ab4126714276` |
+| `ALODBE-ACADEMY-V2.zip` (uygulama V1.2.0 + Akademi V2 eğitim paketleri) | e514da0 | `e5ac7cca7a379c97ea89548b8f4058a73a25fe5f6da93686a3d3f73069acc5d9` |
 | `ALODBE-Native-AI-V1.1.1.zip` | 5f1371d | `cb3e029538bebdd6146b374a5c699bf29e19f354055ba1afe12163451a15773e` |
 
 **ALODBE-ACADEMY-V2:** Zip dosyasını açın ve içindeki `install.ps1` betiğini Yönetici PowerShell'de çalıştırın.
