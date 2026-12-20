@@ -1,0 +1,59 @@
+:root {
+  --bg: #0f1420; --panel: #171e2e; --panel2: #1e2738; --line: #2a3448; --text: #e6eaf2; --muted: #8e99ad;
+  --accent: #5b8cff; --ok: #34c38f; --warn: #f1b44c; --bad: #f46a6a;
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font-size: 14px; }
+header { display: flex; justify-content: space-between; align-items: center; padding: 12px 20px;
+  background: var(--panel); border-bottom: 1px solid var(--line); }
+.brand { display: flex; gap: 10px; align-items: center; }
+.brand small { display: block; color: var(--muted); }
+.logo { width: 34px; height: 34px; border-radius: 9px; background: linear-gradient(135deg, #5b8cff, #8f5bff);
+  display: grid; place-items: center; font-weight: 700; }
+nav { display: flex; gap: 4px; padding: 8px 20px; background: var(--panel); border-bottom: 1px solid var(--line);
+  overflow-x: auto; }
+nav button { background: transparent; color: var(--muted); border: 0; padding: 8px 12px; border-radius: 8px; cursor: pointer; }
+nav button.active, nav button:hover { background: var(--panel2); color: var(--text); }
+main { padding: 16px 20px; max-width: 1280px; margin: 0 auto; }
+.tab { display: none; } .tab.active { display: block; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px; margin-bottom: 14px; }
+.card h3 { margin: 4px 0 10px; font-size: 15px; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+@media (max-width: 900px) { .grid2 { grid-template-columns: 1fr; } }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+.stack { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+input, select, textarea { background: var(--panel2); color: var(--text); border: 1px solid var(--line); border-radius: 8px;
+  padding: 8px 10px; font: inherit; }
+textarea { resize: vertical; }
+button { background: var(--accent); color: #fff; border: 0; border-radius: 8px; padding: 8px 14px; cursor: pointer; font: inherit; }
+button.secondary { background: var(--panel2); border: 1px solid var(--line); color: var(--text); }
+button.small { padding: 4px 8px; font-size: 12px; }
+button:disabled { opacity: .5; cursor: wait; }
+table { width: 100%; border-collapse: collapse; }
+td, th { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--muted); font-weight: 500; }
+.muted { color: var(--muted); }
+.pill { padding: 6px 12px; border-radius: 999px; background: var(--panel2); border: 1px solid var(--line); }
+.pill.ok { border-color: var(--ok); } .pill.bad { border-color: var(--bad); }
+.badge { background: var(--bad); color: #fff; border-radius: 999px; padding: 0 6px; font-size: 11px; }
+.hidden { display: none !important; }
+.messages { height: calc(100vh - 290px); min-height: 300px; overflow-y: auto; background: var(--panel); border: 1px solid var(--line);
+  border-radius: 12px; padding: 14px; }
+.msg { max-width: 80%; margin: 8px 0; padding: 10px 12px; border-radius: 12px; white-space: pre-wrap; line-height: 1.45; }
+.msg.user { margin-left: auto; background: #27406f; }
+.msg.assistant { background: var(--panel2); }
+.msg .meta { color: var(--muted); font-size: 11px; margin-top: 6px; display: flex; gap: 8px; align-items: center; }
+.msg .meta button { background: transparent; border: 1px solid var(--line); padding: 1px 6px; font-size: 12px; }
+.composer { display: flex; gap: 8px; margin-top: 10px; }
+.composer textarea { flex: 1; }
+.status-ok { color: var(--ok); } .status-warn { color: var(--warn); } .status-bad { color: var(--bad); }
+.office { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.office .card p { color: var(--muted); min-height: 54px; }
+.bar { height: 8px; background: var(--panel2); border-radius: 6px; overflow: hidden; margin: 4px 0 10px; }
+.bar > div { height: 100%; background: var(--accent); }
+pre { white-space: pre-wrap; background: var(--panel2); padding: 10px; border-radius: 8px; max-height: 420px; overflow: auto; }
+.toast { position: fixed; bottom: 18px; right: 18px; background: var(--panel2); border: 1px solid var(--line);
+  padding: 10px 14px; border-radius: 10px; max-width: 420px; }
+.toast.error { border-color: var(--bad); }
+a { color: var(--accent); }

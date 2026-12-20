@@ -1,0 +1,58 @@
+# Güvenlik
+
+## Değiştirilemez kurallar
+
+Kurallar `alodbe/guardian/rules.py` içinde koddadır. Yapılandırma dosyası ve ALODBE'nin kendisi bunları değiştiremez.
+Kurulum bu dosyanın SHA256 özetini `install.json` (`RulesSha256`) içine yazar; özet uyuşmazsa ALODBE **başlamaz**.
+
+1. ALODBE kendi güvenlik kurallarını değiştiremez.
+2. Yönetici yetkileri kapalıdır; sistem ayarı değiştiren araç yoktur. Servis **LocalService** hesabıyla çalışır.
+3. Dosya silme, var olan dosyanın üzerine yazma ve dış sistemlere veri gönderme **kullanıcı onayı** gerektirir.
+4. Dosya araçları yalnızca `data\workspace` klasöründe çalışır (yol kaçışı engellenir).
+5. Öğrenilen beceriler **metin prosedürüdür**; ALODBE öğrendiği kodu çalıştıramaz (kod çalıştırma eylemi DENY).
+6. İnternet erişimi varsayılan **kapalıdır**; açıkken de her ağ isteği onay gerektirir.
+7. Otonom görevler varsayılan **kapalıdır**; açılırsa yalnızca yerleşik güvenli işler (günlük rapor) çalışır.
+8. Trading sistemleriyle hiçbir entegrasyon yoktur; emir, cüzdan veya borsa aracı bulunmaz (TRADING eylemi DENY).
+9. ALODBE en fazla 12 GB RAM kullanır; sistem RAM'i %85'i aşarsa yeni görev başlatılmaz.
+10. Aynı anda en fazla bir model yüklüdür ve tek bir çıkarım çalışır.
+
+## Eylem politikası
+
+| Eylem | Karar |
+|---|---|
+| Hafıza okuma/yazma, çalışma alanında okuma ve yeni dosya | İzin |
+| Var olan dosyanın üzerine yazma, dosya silme | Onay |
+| Ağdan getirme / dışarı gönderme | Onay (internet kapalıyken **ret**) |
+| Sistem değişikliği, yönetici, kod çalıştırma, trading, kural değişikliği | **Ret** |
+
+Onaylar tek kullanımlıktır: onaylanan işlem bir kez çalıştırılır; çalıştırma anında karar yeniden denetlenir.
+
+## Kaynak denetimi
+
+- **Windows Job Object:** `serve` süreci kendini 12 GB commit sınırlı bir işe alır; `llama-server` alt süreci aynı işe girer.
+  Model ağırlıkları `--load-mode none` (eski sürümlerde `--no-mmap`) ile özel belleğe yüklenir, böylece sınır gerçek
+  kullanımı kapsar. `KILL_ON_JOB_CLOSE` ana süreç kapanınca alt süreci de sonlandırır. Öncelik: düşük (below normal).
+- **psutil:** süreç ağacının belleği (rss/private) ölçülür; bütçe aşımında ve sistem RAM'i %85 üzerindeyken yeni görev reddedilir.
+  Model yüklemeden önce tahmini bellek (dosya boyutu + context) bütçe ve sistem sınırıyla karşılaştırılır.
+- **Kilitler:** tek model yükleme/boşaltma kilidi ve tek çıkarım kilidi; boşta boşaltma, çalışan çıkarımı kesmez.
+
+## Ağ ve panel
+
+- Panel yalnızca `127.0.0.1:8765` üzerinde dinler; yapılandırmada başka adres reddedilir.
+- Host başlığı denetimi (DNS rebinding), POST/DELETE için zorunlu `X-ALODBE: 1` başlığı ve Origin denetimi (CSRF),
+  `Content-Security-Policy: default-src 'self'`, `X-Frame-Options: DENY`, API belgesi uç noktaları kapalı.
+- `llama-server` yalnızca `127.0.0.1` üzerinde rastgele boş bir portta başlatılır; web arayüzü kapalıdır.
+- Model indirme yalnızca kullanıcı panelde/komut satırında lisans adını açıkça kabul ettiğinde yapılır.
+
+## Kurulum güvenliği
+
+- Paket dosyaları `SHA256SUMS.txt` ile doğrulanır; bağımlılıklar paketteki tekerleklerden `--require-hashes` ile çevrimdışı kurulur.
+- llama.cpp yalnızca GitHub'ın verdiği SHA256 özeti eşleşirse kurulur.
+- `C:\Python312` site-packages'a dokunulmaz; ALODBE kendi venv'ini kullanır.
+- Kurulum klasöründe miras izinler kaldırılır: Yöneticiler/SYSTEM tam, LocalService ve Users okuma; LocalService yalnızca
+  `data` ve `models` klasörlerine yazabilir.
+- Başka bir uygulamaya ait klasör, görev veya port bulunursa kurulum durur; mevcut servislere dokunulmaz.
+
+## Güvenlik sorunu bildirme
+
+Sorunları GitHub deposunda (ebbottr-cyber/ALODBE-Native-AI) özel güvenlik bildirimi ile iletin.

@@ -1,0 +1,122 @@
+# ALODBE-Native-AI ortak PowerShell yardımcıları (Windows PowerShell 5.1 uyumlu).
+# Bu dosya yalnızca ALODBE kök klasörü, 'ALODBE-Native-AI' zamanlanmış görevi ve 8765 portu ile ilgilenir.
+
+$script:TaskName = 'ALODBE-Native-AI'
+$script:Product = 'ALODBE-Native-AI'
+
+function Write-Step([string]$Text) { Write-Host "==> $Text" -ForegroundColor Cyan }
+function Write-Ok([string]$Text) { Write-Host "    [OK] $Text" -ForegroundColor Green }
+function Write-Warn2([string]$Text) { Write-Host "    [UYARI] $Text" -ForegroundColor Yellow }
+function Fail([string]$Text) { throw "ALODBE: $Text" }
+
+function Assert-Admin {
+    $id = [Security.Principal.WindowsIdentity]::GetCurrent()
+    $principal = New-Object Security.Principal.WindowsPrincipal($id)
+    if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+        Fail 'Bu betik yönetici PowerShell penceresinde çalıştırılmalıdır.'
+    }
+}
+
+# Yerel programı çalıştırır; çıkış kodu 0 değilse durur. Çıktı ekrana ve isteğe bağlı günlüğe yazılır.
+function Invoke-Native {
+    param([string]$FilePath, [string[]]$Arguments, [string]$LogFile, [string]$WorkingDirectory)
+    $old = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    $here = Get-Location
+    try {
+        if ($WorkingDirectory) { Set-Location -LiteralPath $WorkingDirectory }
+        if ($LogFile) {
+            & $FilePath @Arguments 2>&1 | ForEach-Object { "$_" } | Tee-Object -FilePath $LogFile -Append | Out-Host
+        } else {
+            & $FilePath @Arguments 2>&1 | ForEach-Object { "$_" } | Out-Host
+        }
+        $code = $LASTEXITCODE
+    } finally {
+        Set-Location $here
+        $ErrorActionPreference = $old
+    }
+    if ($code -ne 0) { Fail "$FilePath çıkış kodu $code ile başarısız oldu." }
+}
+
+function Get-InstallInfo([string]$Root) {
+    $path = Join-Path $Root 'install.json'
+    if (-not (Test-Path -LiteralPath $path)) { return $null }
+    $info = Get-Content -LiteralPath $path -Raw -Encoding UTF8 | ConvertFrom-Json
+    if ($info.Product -ne $script:Product) { return $null }
+    return $info
+}
+
+function Get-OurTask([string]$Root) {
+    $task = Get-ScheduledTask -TaskName $script:TaskName -ErrorAction SilentlyContinue
+    if (-not $task) { return $null }
+    $exe = [string]$task.Actions[0].Execute
+    $expected = Join-Path $Root 'venv\Scripts\python.exe'
+    if ($exe -ne $expected) {
+        Fail "'$($script:TaskName)' adlı görev başka bir programa ait ($exe). Dokunulmadı."
+    }
+    return $task
+}
+
+function Disable-ProxyForLocal {
+    # Yerel sağlık denetimleri vekil sunucuya gitmesin.
+    [System.Net.WebRequest]::DefaultWebProxy = New-Object System.Net.WebProxy
+}
+
+function Get-Health([int]$Port) {
+    try {
+        $resp = Invoke-WebRequest -UseBasicParsing -TimeoutSec 5 -Uri "http://127.0.0.1:$Port/api/health"
+        return ($resp.Content | ConvertFrom-Json)
+    } catch {
+        return $null
+    }
+}
+
+function Wait-Health([int]$Port, [int]$Seconds = 90) {
+    Disable-ProxyForLocal
+    $deadline = (Get-Date).AddSeconds($Seconds)
+    while ((Get-Date) -lt $deadline) {
+        $health = Get-Health $Port
+        if ($health) { return $health }
+        Start-Sleep -Seconds 2
+    }
+    return $null
+}
+
+function Stop-OurLlamaServers([string]$Root) {
+    $runtime = (Join-Path $Root 'runtime\llama').ToLowerInvariant()
+    Get-CimInstance Win32_Process -Filter "Name='llama-server.exe'" -ErrorAction SilentlyContinue | ForEach-Object {
+        if ($_.ExecutablePath -and $_.ExecutablePath.ToLowerInvariant().StartsWith($runtime)) {
+            Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue
+            Write-Ok "ALODBE llama-server süreci durduruldu (PID $($_.ProcessId))"
+        }
+    }
+}
+
+function Stop-OurTask([string]$Root) {
+    $task = Get-OurTask $Root
+    if (-not $task) { return }
+    if ($task.State -eq 'Running') {
+        Stop-ScheduledTask -TaskName $script:TaskName
+        for ($i = 0; $i -lt 30; $i++) {
+            Start-Sleep -Seconds 1
+            if ((Get-ScheduledTask -TaskName $script:TaskName).State -ne 'Running') { break }
+        }
+    }
+    Stop-OurPython $Root
+    Stop-OurLlamaServers $Root
+}
+
+function Stop-OurPython([string]$Root) {
+    # Yalnızca bu kurulumun 'python -m alodbe --root <Root> serve' süreçleri.
+    $needle = "--root `"$Root`" serve".ToLowerInvariant()
+    Get-CimInstance Win32_Process -Filter "Name='python.exe'" -ErrorAction SilentlyContinue | ForEach-Object {
+        if ($_.CommandLine -and $_.CommandLine.ToLowerInvariant().Contains($needle)) {
+            Stop-Process -Id $_.ProcessId -Force -ErrorAction SilentlyContinue
+            Write-Ok "ALODBE süreci durduruldu (PID $($_.ProcessId))"
+        }
+    }
+}
+
+function Write-Utf8NoBom([string]$Path, [string]$Text) {
+    [IO.File]::WriteAllText($Path, $Text, (New-Object Text.UTF8Encoding $false))
+}

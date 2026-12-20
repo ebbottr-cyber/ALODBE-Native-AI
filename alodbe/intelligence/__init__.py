@@ -1,0 +1,1 @@
+"""ALODBE intelligence modülü."""

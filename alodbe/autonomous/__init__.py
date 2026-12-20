@@ -1,0 +1,1 @@
+"""ALODBE autonomous modülü."""

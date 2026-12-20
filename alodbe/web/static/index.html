@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ALODBE — Yönetim Paneli</title>
+<link rel="stylesheet" href="/static/style.css">
+<script src="/static/app.js" defer></script>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="logo">A</span><div><strong>ALODBE</strong><small id="version">Native AI</small></div></div>
+  <div id="health" class="pill">Durum yükleniyor…</div>
+</header>
+<nav id="tabs">
+  <button data-tab="chat" class="active">Sohbet</button>
+  <button data-tab="memory">Hafıza</button>
+  <button data-tab="academy">Akademi</button>
+  <button data-tab="models">Modeller</button>
+  <button data-tab="guardian">Guardian</button>
+  <button data-tab="approvals">Onaylar <span id="approval-count" class="badge hidden"></span></button>
+  <button data-tab="office">Ofis</button>
+  <button data-tab="system">Sistem</button>
+</nav>
+<main>
+  <section id="tab-chat" class="tab active">
+    <div class="row">
+      <label>Çalışan <select id="persona"></select></label>
+      <button id="new-chat" class="secondary">Yeni sohbet</button>
+      <span id="model-note" class="muted"></span>
+    </div>
+    <div id="messages" class="messages" aria-live="polite"></div>
+    <form id="chat-form" class="composer">
+      <textarea id="chat-input" rows="2" maxlength="4000" placeholder="Mesajınızı yazın… (/yardım ile komutlar)"></textarea>
+      <button type="submit" id="send">Gönder</button>
+    </form>
+  </section>
+
+  <section id="tab-memory" class="tab">
+    <div class="grid2">
+      <div class="card">
+        <h3>Bilgi ekle</h3>
+        <form id="fact-form" class="stack">
+          <textarea id="fact-content" rows="3" maxlength="4000" placeholder="Bilgi" required></textarea>
+          <input id="fact-source" maxlength="500" placeholder="Kaynak (zorunlu)" required>
+          <button type="submit">Kaydet</button>
+        </form>
+        <h3>Tercih ekle</h3>
+        <form id="pref-form" class="stack">
+          <input id="pref-key" maxlength="80" placeholder="Anahtar (ör. hitap)" required>
+          <input id="pref-value" maxlength="500" placeholder="Değer" required>
+          <button type="submit">Kaydet</button>
+        </form>
+        <h3>Tercihler</h3>
+        <table id="prefs"></table>
+      </div>
+      <div class="card">
+        <div class="row"><input id="fact-search" placeholder="Hafızada ara"><button id="fact-search-btn" class="secondary">Ara</button></div>
+        <table id="facts"></table>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-academy" class="tab">
+    <p class="muted">Öğrenme hattı: Araştırma → Toplama → Doğrulama → Hafıza → Beceri → İzole test → Değerlendirme → Onay → Kullanım. Model ağırlıkları değişmez.</p>
+    <div class="grid2">
+      <div class="card">
+        <h3>Bilgi öğret</h3>
+        <form id="knowledge-form" class="stack">
+          <input id="k-topic" maxlength="200" placeholder="Konu" required>
+          <textarea id="k-content" rows="3" maxlength="4000" placeholder="Bilgi" required></textarea>
+          <input id="k-source" maxlength="500" placeholder="Kaynak (URL veya 'kullanıcı')" required>
+          <button type="submit">Akademiye gönder</button>
+        </form>
+        <h3>Araştırma kayıtları</h3>
+        <table id="research"></table>
+      </div>
+      <div class="card">
+        <h3>Yeni beceri</h3>
+        <form id="skill-form" class="stack">
+          <input id="s-name" maxlength="60" placeholder="Beceri adı" required>
+          <input id="s-desc" maxlength="500" placeholder="Açıklama">
+          <textarea id="s-proc" rows="3" maxlength="4000" placeholder="Prosedür (adım adım talimat)" required></textarea>
+          <input id="s-triggers" placeholder="Tetikleyiciler (virgülle)" required>
+          <input id="s-test-in" placeholder="Test sorusu" required>
+          <input id="s-test-exp" placeholder="Cevapta beklenen kelimeler (virgülle)" required>
+          <button type="submit">Taslak oluştur</button>
+        </form>
+        <h3>Beceriler</h3>
+        <table id="skills"></table>
+      </div>
+    </div>
+    <div class="grid2">
+      <div class="card"><h3>Dersler</h3><table id="lessons"></table></div>
+      <div class="card"><h3>Öğrenme olayları</h3><table id="events"></table></div>
+    </div>
+    <div class="card">
+      <div class="row"><h3>Günlük gelişim raporu</h3><button id="report-btn" class="secondary">Oluştur</button>
+        <button id="dataset-btn" class="secondary">Model Lab: veri seti dışa aktar</button></div>
+      <pre id="report"></pre>
+    </div>
+  </section>
+
+  <section id="tab-models" class="tab">
+    <div class="card">
+      <h3>Çıkarım motoru (llama.cpp)</h3>
+      <div id="engine"></div>
+      <div class="row">
+        <select id="model-file"></select>
+        <button id="load-btn">Yükle</button>
+        <button id="unload-btn" class="secondary">Boşalt</button>
+        <button id="bench-btn" class="secondary">Türkçe kalite ölçümü</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Model indir (lisans onayı gerekir)</h3>
+      <p class="muted">Model dosyaları kaynak paketine dahil değildir. İndirmeyi siz başlatırsınız; lisans adını kabul etmeden indirme yapılmaz.</p>
+      <table id="catalog"></table>
+      <div id="download"></div>
+    </div>
+    <div class="card"><h3>Ölçüm sonuçları</h3><table id="evals"></table></div>
+  </section>
+
+  <section id="tab-guardian" class="tab">
+    <div class="grid2">
+      <div class="card"><h3>Kaynaklar</h3><div id="resources"></div></div>
+      <div class="card"><h3>Değiştirilemez güvenlik kuralları</h3><ol id="rules"></ol><small id="rules-hash" class="muted"></small></div>
+    </div>
+    <div class="card"><h3>Güvenlik olayları</h3><table id="gevents"></table></div>
+  </section>
+
+  <section id="tab-approvals" class="tab">
+    <div class="card"><h3>Onay bekleyen ve geçmiş işlemler</h3><table id="approvals"></table></div>
+  </section>
+
+  <section id="tab-office" class="tab">
+    <p class="muted">Çalışanlar ortak dil modelini sırayla kullanır. 3D ofis gelecek sürümde eklenecek (henüz yok).</p>
+    <div id="office" class="office"></div>
+  </section>
+
+  <section id="tab-system" class="tab">
+    <div class="grid2">
+      <div class="card"><h3>Modüller</h3><table id="modules"></table></div>
+      <div class="card"><h3>Yedekler</h3><button id="backup-btn">Şimdi yedekle</button><table id="backups"></table></div>
+    </div>
+    <div class="card"><h3>Sağlık</h3><pre id="health-json"></pre></div>
+  </section>
+</main>
+<div id="toast" class="toast hidden"></div>
+</body>
+</html>
