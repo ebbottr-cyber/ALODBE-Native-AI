@@ -110,6 +110,23 @@ Konsolda JavaScript hatası görülmedi.
 
 Not: Bu test ortamındaki tarayıcı, adla açılan yerel HTTPS bağlantılarını kesiyor. Bu yüzden tarayıcı vekile `https://127.0.0.1` ile bağlandı ve vekil Tailscale adını Host/Origin olarak iletti. Origin denetiminin kendisi birim testleriyle doğrulandı.
 
+## Kullanıcı sunucusunda gerçek Windows çalıştırması (2026-12-20)
+
+`ALODBE-ACADEMY-V2.zip` paketi (SHA256 `e5ac7cca…`) kullanıcının Windows Server sunucusunda `install.ps1` ile kuruldu. Çıktıyı kullanıcı paylaştı.
+
+- **Güncelleme:** 1.1.1'den 1.2.0'a geçildi.
+  - Veritabanı şema 2'den 3'e taşındı ve veri kaybı olmadı: 10 konuşma, 30 mesaj, 5 etkin bilgi korundu.
+  - Testler: 143 test çalıştı; sonuç `OK (skipped=7)`.
+  - Atlanan 7 test: Windows'ta çalışmayan sahte sunucu testleri (4), gerçek model testleri (2) ve yalnızca Windows dışında anlamlı olan bir test (1).
+  - **Windows Job Object testi gerçekten geçti.**
+- **Sağlık:** Sürüm 1.2.0, hafıza ok, Job Object 10 GB, 10 karakter.
+- **İçe aktarma:** 540 kayıt ve 213 soru eklendi; hepsi onay bekliyor.
+- **Doğrulama:** `verify.ps1` başarılı: 11 paket manifestle eşleşti, etkin hafızada onaysız kayıt 0.
+- **İlk iki deneme başarısızdı:**
+  - Nedeni: Tailscale serve dinleyicisi "port kullanılıyor" olarak algılandı.
+  - Sonuç: Değişiklik yapılmadan durdu; servis eski sürümle yeniden başladı.
+  - Bu hata `e514da0` commit'inde düzeltildi.
+
 ## Akademi V2 testleri (V1.2.0)
 
 Ayrıntılı liste: `ALODBE-ACADEMY-V2.zip` içindeki `TEST-RESULTS.md` (kaynağı: `academy_package/TEST-RESULTS.md`).
