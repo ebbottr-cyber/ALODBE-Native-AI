@@ -1,5 +1,6 @@
 """Tarayıcı (Playwright) testi için yerel sunucu: gerçek Core + gerçek web uygulaması, yalnızca dil modeli
 sahte motordur (görev planı ve cevaplar belirlenimlidir). Kullanım: python -m tests.e2e.serve_fake PORT [TS_ADI ŞİFRE]"""
+import os
 import shutil
 import sys
 import tempfile
@@ -42,10 +43,15 @@ def main():
     core.engine.default_model = lambda: "sahte-e2e.gguf"
     core.engine.chat = scripted_chat
     core.tasks.start()
+    core.training.start()
+    academy = os.environ.get("ALODBE_E2E_ACADEMY")
+    if academy:  # Akademi V2 e2e: derlenmiş paket içe aktarılır (onay bekler)
+        core.training.import_dir(Path(academy))
     try:
         uvicorn.run(create_app(core), host="127.0.0.1", port=port, log_level="warning")
     finally:
         core.tasks.stop()
+        core.training.stop()
         core.memory.close()
         shutil.rmtree(root, ignore_errors=True)
 

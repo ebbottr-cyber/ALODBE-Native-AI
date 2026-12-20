@@ -8,6 +8,7 @@ from logging.handlers import RotatingFileHandler
 
 from . import VERSION, voice
 from .academy.academy import Academy
+from .academy.training import Training
 from .agent.agent import Agent
 from .agent.tools import Workspace, build_tools
 from .autonomous.scheduler import Scheduler
@@ -70,6 +71,7 @@ class Core:
                                  self.states, config)
         self.agent.tasks = self.tasks
         self.meetings = MeetingManager(self.memory, self.engine, self.office, self.states)
+        self.training = Training(self.memory, self.engine, self.guardian, self.office, self.agent, self.academy)
         self.scheduler = Scheduler(self.memory, config, self.academy, self.guardian)
         self.scheduler.office = self.office
         self.downloader = Downloader(config.models_dir)
@@ -78,10 +80,12 @@ class Core:
     def start_background(self):
         self.scheduler.start()
         self.tasks.start()
+        self.training.start()
 
     def close(self):
         self.scheduler.stop()
         self.tasks.stop()
+        self.training.stop()
         self.engine.close()
         self.memory.close()
 
@@ -110,6 +114,7 @@ class Core:
             "agent": "active", "academy": "active", "guardian": "active", "web": "active",
             "tasks": "active (kuyruk, uzman dağıtımı, yeniden deneme)",
             "model_lab": "dataset_export_only (fine-tuning planned)",
+            "academy_v2": "active (eğitim paketleri, onay merkezi, seviye sınavları; hafıza tabanlı, fine-tuning değil)",
             "autonomous": "enabled" if self.config.autonomous_enabled else
                           "disabled (kullanıcı görevleri ve bakım yedeği çalışır; kendi başlattığı görevler kapalı)",
             "voice": voice.status()["status"], "office": "active (10 karakter, 3D ofis tarayıcıda)",

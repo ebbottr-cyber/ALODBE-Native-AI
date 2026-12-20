@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    ALODBE-Native-AI güncelleme: V1.0.001 / V1.1.0 kurulumunu V1.1.1'e yükseltir; veriler korunur.
+    ALODBE-Native-AI güncelleme: V1.0.001 / V1.1.0 / V1.1.1 kurulumunu V1.2.0'a yükseltir; veriler korunur.
 
 .DESCRIPTION
     Kullanım (yönetici PowerShell, paketin açıldığı klasörde):
@@ -12,9 +12,9 @@
       3. Veritabanı sayımı ve bütünlük denetimi (önce)
       4. Yeni uygulama + yeni sanal ortam (eski app/venv .prev olarak saklanır)
       5. Yapılandırma yükseltme (RAM bütçesi en fazla 10 GB; yalnızca sıkılaştırır)
-      6. Veritabanı göçü (şema 1 -> 2, yalnızca ekleme) + SQLite bütünlük denetimi + veri kaybı denetimi
-      7. Regresyon ve yeni sürüm testleri (kalıcı hafıza, hatadan öğrenme, görev paylaşımı, göç, RAM sınırı)
-      8. Servis başlatma, sürüm/sağlık/Job Object (10 GB) /3D ofis uç noktası denetimi
+      6. Veritabanı göçü (şema 1 -> 2 -> 3, yalnızca ekleme) + SQLite bütünlük denetimi + veri kaybı denetimi
+      7. Regresyon ve yeni sürüm testleri (kalıcı hafıza, hatadan öğrenme, görev paylaşımı, göç, RAM sınırı, Akademi V2)
+      8. Servis başlatma, sürüm/sağlık/Job Object (10 GB) /3D ofis / Akademi V2 uç noktası denetimi
       Herhangi bir adım başarısız olursa: eski app, venv, veritabanı, yapılandırma ve install.json geri
       yüklenir ve eski sürüm yeniden başlatılır.
 
@@ -31,10 +31,10 @@ Set-StrictMode -Version 2.0
 $Package = if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Path }
 . (Join-Path $Package 'scripts\common.ps1')
 
-$Version = '1.1.1'
+$Version = '1.2.0'
 $Port = 8765
 $Stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
-$Supported = @('1.0.001', '1.1.0', '1.1.1')
+$Supported = @('1.0.001', '1.1.0', '1.1.1', '1.2.0')
 
 Write-Host ''
 Write-Host "ALODBE-Native-AI $Version güncellemesi" -ForegroundColor White
@@ -137,7 +137,7 @@ try {
     if (Test-Path -LiteralPath $venv) { Rename-Item -LiteralPath $venv -NewName (Split-Path $prevVenv -Leaf) }
     $swapped = $true
     New-Item -ItemType Directory -Path $app | Out-Null
-    foreach ($item in @('alodbe', 'tests', 'config', 'tools', 'README.md', 'CHANGELOG.md', 'SECURITY.md', 'TEST_REPORT.md',
+    foreach ($item in @('alodbe', 'tests', 'config', 'tools', 'academy_src', 'README.md', 'CHANGELOG.md', 'SECURITY.md', 'TEST_REPORT.md',
                         'requirements.txt', 'requirements.lock', 'LICENSE-NOTICES.md')) {
         $src = Join-Path $Package $item
         if (Test-Path -LiteralPath $src) { Copy-Item -LiteralPath $src -Destination $app -Recurse -Force }
@@ -173,7 +173,7 @@ try {
     try { $migOut = & $py -m alodbe --root $Root migrate 2>&1 | ForEach-Object { "$_" } } finally { Pop-Location }
     $migCode = $LASTEXITCODE
     $mig = ($migOut | Select-Object -Last 1) | ConvertFrom-Json
-    if ($migCode -ne 0 -or $mig.integrity -ne 'ok' -or $mig.schema -ne 2) { Fail "Göç başarısız: $($migOut -join ' ')" }
+    if ($migCode -ne 0 -or $mig.integrity -ne 'ok' -or $mig.schema -ne 3) { Fail "Göç başarısız: $($migOut -join ' ')" }
     Write-Ok "Şema $($mig.schema) (önceki: $(if ($mig.migrated_from) { $mig.migrated_from } else { 'zaten güncel' })) · SQLite bütünlük: ok"
     if ($hasDb) {
         $afterOut = & $Python -I $dbCheck $db --compare $before
@@ -183,7 +183,7 @@ try {
     }
 
     # -- 7. Testler ----------------------------------------------------------------------------------
-    Write-Step 'Regresyon ve V1.1 testleri (kalıcı hafıza, hatadan öğrenme, görev paylaşımı, göç, RAM sınırı)'
+    Write-Step 'Regresyon, V1.1 ve Akademi V2 testleri (kalıcı hafıza, hatadan öğrenme, görev paylaşımı, göç, RAM sınırı, onay merkezi, sınav)'
     $testLog = Join-Path $logDir "update-tests-$Stamp.log"
     Invoke-Native $py @('-m', 'unittest', 'discover', '-s', 'tests', '-t', '.', '-v') -LogFile $testLog -WorkingDirectory $app
     $summary = Get-Content -LiteralPath $testLog -Tail 6 | Where-Object { $_ -match '^(Ran|OK|FAILED)' }
@@ -220,6 +220,8 @@ try {
     if (@($state.characters).Count -ne 10) { Fail '3D ofis durum uç noktası 10 karakter döndürmedi.' }
     $page = Invoke-WebRequest -UseBasicParsing -TimeoutSec 10 -Uri "http://127.0.0.1:$Port/static/office3d.js"
     if ($page.StatusCode -ne 200) { Fail '3D ofis betiği sunulamadı.' }
+    $academy = Invoke-RestMethod -UseBasicParsing -TimeoutSec 10 -Uri "http://127.0.0.1:$Port/api/academy/v2/status"
+    if ([double]$academy.threshold -ne 0.85) { Fail 'Akademi V2 durum uç noktası beklenen yanıtı vermedi.' }
     Write-Ok ("Çalışıyor: sürüm $($health.version) · hafıza ok · Job Object {0:N0} GB · 10 karakter · model $($health.model.state)" -f ($limit / 1GB))
 } catch {
     $err = $_.Exception.Message

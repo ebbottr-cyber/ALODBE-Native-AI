@@ -157,6 +157,15 @@ class TaskIn(BaseModel):
     goal: str = Field(min_length=1, max_length=2000)
 
 
+class PacksIn(BaseModel):
+    packs: list[str] = Field(min_length=1, max_length=50)
+
+
+class ExamIn(BaseModel):
+    agent: str = Field(min_length=1, max_length=40)
+    level: int | None = Field(default=None, ge=1, le=5)
+
+
 class AskIn(BaseModel):
     message: str = Field(min_length=1, max_length=4000)
 
@@ -427,6 +436,57 @@ def create_app(core, on_shutdown=None) -> FastAPI:
     def research(body: ResearchIn):
         employee = guarded(core.office.resolve, body.employee) if body.employee else "berna"
         return guarded(core.agent.run_tool, "web_arastir", {"konu": body.topic, "uzman": employee}, "akademi")
+
+    # -- Akademi V2: eğitim onay merkezi ve sınavlar -------------------------------------
+    @app.get("/api/academy/v2/status")
+    def training_status():
+        return core.training.status()
+
+    @app.get("/api/academy/v2/packs")
+    def training_packs():
+        return core.training.packs()
+
+    @app.get("/api/academy/v2/packs/{pack_id}/items")
+    def training_items(pack_id: str, status: str | None = None):
+        return core.training.items(pack_id, status)
+
+    @app.post("/api/academy/v2/approve")
+    def training_approve(body: PacksIn):
+        return guarded(core.training.approve, body.packs)
+
+    @app.post("/api/academy/v2/reject")
+    def training_reject(body: PacksIn):
+        return guarded(core.training.reject, body.packs)
+
+    @app.post("/api/academy/v2/items/{item_id}/reject")
+    def training_reject_item(item_id: str):
+        return guarded(core.training.reject_item, item_id)
+
+    @app.get("/api/academy/v2/exams")
+    def exams():
+        return {"summary": core.training.exam_summary(), "runs": core.training.runs(50)}
+
+    @app.post("/api/academy/v2/exams")
+    def schedule_exam(body: ExamIn):
+        if body.level is None:
+            return guarded(core.training.schedule_all, body.agent)
+        return [guarded(core.training.schedule_exam, body.agent, body.level)]
+
+    @app.get("/api/academy/v2/exams/{run_id}")
+    def exam_run(run_id: int):
+        return guarded(core.training.run, run_id) | {"answers": core.training.answers(run_id)}
+
+    @app.post("/api/academy/v2/exams/{run_id}/cancel")
+    def exam_cancel(run_id: int):
+        return guarded(core.training.cancel, run_id)
+
+    @app.get("/api/academy/v2/retraining")
+    def retraining():
+        return core.training.retraining()
+
+    @app.post("/api/academy/v2/weekly-report")
+    def weekly_report():
+        return core.training.weekly_report()
 
     @app.get("/api/academy/programs")
     def programs():

@@ -1,4 +1,4 @@
-# ALODBE Native AI — V1.1.1
+# ALODBE Native AI — V1.2.0
 
 ALODBE, Windows Server üzerinde **tamamen yerel** çalışan, Türkçe konuşan bir yapay zekâ ofisidir.
 Dil modeli doğrudan **llama.cpp** (`llama-server`) ile GGUF dosyasından ve yalnızca CPU üzerinde çalışır.
@@ -23,6 +23,25 @@ On karakterin hepsi tek bir ortak modeli sırayla kullanır.
 | RAM | ALODBE en fazla **10 GB** kullanır (Windows Job Object ile sert sınır) |
 | Sistem RAM sınırı | Sistem RAM'i **%85**'e ulaşırsa yeni ağır görev başlatılmaz |
 | Eşzamanlılık | **1 model** ve **1 çıkarım**; on karakter aynı modeli sırayla kullanır (on ayrı model yüklenmez) |
+
+## Akademi V2 — eğitim onay merkezi ve seviye sınavları (V1.2.0)
+
+Akademi V2, on ajan ve ortak eğitim için hazırlanmış **eğitim paketlerini** ve **ayrı sınav sorularını** getirir.
+
+- **Bu bir model eğitimi (fine-tuning) değildir.** Model ağırlıkları değişmez. Onaylanan kayıtlar ilgili ajanın hafızasına yazılır ve cevaplarda bağlam olarak kullanılır.
+- Paketler içe aktarıldığında her kayıt **onay bekler**. Panelde **Akademi → Eğitim onay merkezi** ekranında her paket için şunlar görünür: ajan, konu, yeni kayıt sayısı, türler, kaynaklar, çelişkiler, sınav durumu. Kayıtlar tek tek incelenip reddedilebilir. Seçilen paketler toplu onaylanır.
+- **Onaylanmayan hiçbir kayıt etkin hafızaya girmez.** Uzman paketleri yalnızca o uzmanın hafızasına, ortak paket ortak hafızaya yazılır.
+- Her kayıtta kaynak, alan (konu), zorluk ve doğrulama durumu bulunur. V2.0.0 içeriği yapay zekâ tarafından genel bilgiyle hazırlanmıştır ve kaynaklardan birebir doğrulanmamıştır; bu yüzden doğrulama durumu **onay_bekliyor**dur.
+- **5 seviye** vardır: Temel, Mesleki, İleri, Uzman senaryoları, Uygulamalı değerlendirme. Her seviyenin sınavı vardır.
+  - Sınavlar kurulu dil modeliyle **gerçekten** çalıştırılır: tek tek, sistem RAM'i %85 üstündeyse bekleyerek.
+  - Geçme eşiği **%85**'tir ve bütün soruların cevaplanması gerekir.
+  - Puanlama anahtar kelime ölçütüyle yapılır; bu kaba bir ölçümdür.
+  - Çalıştırılmamış sınava puan verilmez. Servis yeniden başlarsa yarıda kalan sınav puansız "başarısız" olur.
+- Başarısız konu için **tekrar eğitim planı** ve ajanın öğrenme programında "Tekrar: konu" maddesi oluşur.
+- **Haftalık rapor** düğmesi `data\reports\haftalik-<tarih>.md` dosyasını yazar. Günlük rapor eskisi gibi çalışır.
+- Komut satırı: `python -m alodbe academy import KLASÖR | status | approve --pack ID | reject --pack ID | rollback [--pack ID]`.
+
+Kurulum `ALODBE-ACADEMY-V2.zip` paketiyle yapılır (içinde `install.ps1`, `verify.ps1`, `rollback.ps1` vardır). Uygulama V1.2.0 değilse paket önce güncelleme yapar.
 
 ## Telefondan erişim (V1.1.1)
 
@@ -58,7 +77,7 @@ Güvenlik ekranında, bağlantının yerel mi yoksa uzaktan mı olduğu görün�
 
 ## V1.0.001'den güncelleme (veriler korunur)
 
-1. `ALODBE-Native-AI-V1.1.1.zip` dosyasını indirin.
+1. `ALODBE-Native-AI-V1.2.0.zip` dosyasını indirin.
 2. Zip'i **`C:\ALODBE-Native-AI` dışında** bir klasöre çıkarın.
 3. Yönetici PowerShell'de paket klasöründen şunu çalıştırın:
 
@@ -95,7 +114,7 @@ Tek komutla güncelleme için GitHub Release sayfasındaki komutu kullanın.
 ## Yeni kurulum
 
 ```powershell
-cd C:\Kurulum\ALODBE-Native-AI-V1.1.1
+cd C:\Kurulum\ALODBE-Native-AI-V1.2.0
 powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
 ```
 

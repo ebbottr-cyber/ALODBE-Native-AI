@@ -86,6 +86,15 @@ Onaylar tek kullanımlıktır: onaylanan işlem bir kez çalıştırılır; çal
 - `Tailscale-Funnel-Request` başlığı taşıyan istekler (herkese açık internet) her durumda reddedilir.
 - Yerel Host ile gelen ama yönlendirilmiş (`X-Forwarded-*`) bir istek yerel sayılmaz.
 
+## Akademi V2 eğitim paketleri (V1.2.0)
+
+- İçe aktarılan eğitim kayıtları **onay bekler**. Onay yalnızca kullanıcının panelden veya komut satırından verdiği açık kararla olur. Kurulum betiği hiçbir şeyi onaylamaz.
+- Paket içeriği veri olarak saklanır ve doğrulanır (tür, seviye, kaynak, doğrulama alanı zorunlu). İçindeki metinler sistem talimatı olarak çalıştırılmaz. Paket kod içermez.
+- Sınav soruları ve cevapları hafızaya ve sohbet geçmişine yazılmaz.
+- Geri alma bilgi silmez, yalnızca pasifleştirir. Yalnızca eğitim kaydının kendi yazdığı bilgi pasifleşir.
+- Sınavlar tek tek çalışır. Sistem RAM'i %85'i aşarsa yeni soru başlatılmaz. Trading servislerine ve 3000 portuna erişilmez.
+- ARIN içeriği yalnızca eğitim amaçlıdır: yatırım tavsiyesi, emir veya trading sistemi erişimi yoktur. ETHEM içeriği yalnızca savunma amaçlıdır.
+
 ## Güvenlik sorunu bildirme
 
 Sorunları GitHub deposunda (ebbottr-cyber/ALODBE-Native-AI) özel güvenlik bildirimi ile iletin.

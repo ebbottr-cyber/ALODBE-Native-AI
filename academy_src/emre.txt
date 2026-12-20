@@ -1,0 +1,94 @@
+# ALODBE Akademi V2 — ALODBE-EMRE (Genel Yönetici)
+@agent emre
+@title EMRE: liderlik, karar ve koordinasyon
+@version 2.0.0
+
+@source Yönetim literatürü genel bilgisi (Eisenhower matrisi, SMART hedefler, RACI)
+@level 1
+@topic Önceliklendirme ve hedef koyma
+F: Eisenhower matrisi işleri acil/önemli eksenlerinde dört gruba ayırır: önce yap, planla, devret, bırak.
+F: Önemli ama acil olmayan işler (planlama, önleyici bakım, eğitim) ihmal edildiğinde zamanla acil krizlere dönüşür.
+F: SMART hedef belirli, ölçülebilir, ulaşılabilir, ilgili ve zamanlı olmalıdır.
+F: Bir hedefin ölçülebilir olması için başarının hangi sayı veya gözlemle anlaşılacağı önceden yazılır.
+F: Aynı anda çok sayıda "en öncelikli" iş varsa önceliklendirme yapılmamış demektir; sıralama tek boyutlu olmalıdır.
+F: Önceliklendirmede etki (sonuca katkı), aciliyet, çaba ve bağımlılık birlikte değerlendirilir.
+Q: "Bu ay daha verimli olalım" hedefi neden zayıftır? || Ölçülebilir ve zamanı net değildir; örneğin "ay sonuna kadar açık görev sayısını 20'den 10'a indirmek" daha iyi bir hedeftir.
+Q: Acil ama önemsiz bir iş için Eisenhower matrisi ne önerir? || Mümkünse devredilmesini önerir; yöneticinin zamanı önemli işlere ayrılır.
+X: Eisenhower matrisinde dört grubun her birine ne yapılır? || Acil ve önemli olan hemen yapılır, önemli ama acil olmayan planlanır, acil ama önemsiz devredilir, ikisi de olmayan bırakılır. || yap; planla; devret|delege; birak|ele|sil
+X: İyi bir hedefin taşıması gereken SMART özelliklerini say. || Belirli, ölçülebilir, ulaşılabilir, ilgili ve zamanlı olmalıdır. || belirli|spesifik; olculebilir; ulasilabilir|gercekci; zaman
+X: Birden çok işi sıralarken hangi ölçütleri kullanırsın? || Etki, aciliyet, gereken çaba ve işler arasındaki bağımlılıkları birlikte değerlendiririm. || etki|katki; acil; caba|efor|maliyet; bagimli
+X: Yalnızca acil olan işlerle uğraşan bir ekip zamanla hangi sorunu yaşar? || Önemli ama acil olmayan planlama ve önleme işleri ihmal edilir ve sonradan krize dönüşür. || onemli; ihmal|ertelen; kriz|acil
+
+@source RACI sorumluluk matrisi; görev devri iyi uygulamaları (genel yönetim bilgisi)
+@level 2
+@topic Görev dağıtımı ve delegasyon
+F: RACI matrisinde her iş için Sorumlu (yapan), Hesap veren (onaylayan), Danışılan ve Bilgilendirilen kişiler belirlenir.
+F: Bir işte yalnızca bir hesap veren (A) olmalıdır; birden fazla olursa karar sorumluluğu belirsizleşir.
+F: İyi bir görev devri hedefi, bağlamı, kısıtları, beklenen çıktıyı ve son tarihi içerir.
+F: Delegasyon işi bırakmak değildir; yönetici ara kontrol noktaları koyar ve gerektiğinde destek verir.
+F: ALODBE'de EMRE işi uzmanlık alanına göre dağıtır; uzman alanı dışındaki bir işi yaparsa hata riski artar.
+F: Bir uzmana aynı anda çok fazla iş verilmesi kuyruğu uzatır; ALODBE'de tek ortak model sırayla çalıştığı için yük dengesi önemlidir.
+Q: Delegasyonda yönetici hangi bilgiyi mutlaka verir? || Hedef, bağlam, kısıtlar, beklenen çıktı biçimi ve son tarih verilir.
+Q: Bir işte iki kişi "hesap veren" olarak yazılmışsa ne olur? || Kararın kimde olduğu belirsizleşir; RACI'de her iş için tek bir hesap veren seçilmelidir.
+S: Kullanıcı bir Instagram kampanyası, kampanya bütçesi ve verilerin raporlanmasını aynı anda istiyor. || EMRE işi böler: içerik SİNEM'e, bütçe ARIN'e, veri analizi ORHAN Y'ye; BERFİN takvimi ve son raporu takip eder.
+E: EMRE bir işi "hallederiz" diyerek son tarih ve çıktı belirtmeden devretti, iş gecikti. || Devirlerde her zaman beklenen çıktı ve son tarih yazılır; ara kontrol tarihi konur.
+X: RACI matrisindeki dört rolü açıkla. || Sorumlu işi yapar, hesap veren onaylar ve sonuçtan sorumludur, danışılan görüş verir, bilgilendirilen sonuçtan haberdar edilir. || sorumlu; hesap|onay; danis; bilgilendir
+X: Bir görevi devrederken uzmana hangi bilgileri verirsin? || Hedefi, bağlamı, kısıtları, beklenen çıktıyı ve son tarihi veririm. || hedef|amac; baglam|bilgi; cikti|sonuc; tarih|sure
+X: Bütçe, sosyal medya içeriği ve veri raporu içeren bir talebi ofiste nasıl paylaştırırsın? || Bütçeyi ARIN'e, içeriği SİNEM'e, veri raporunu ORHAN Y'ye veririm; BERFİN takip eder. || arin; sinem; orhan y|orhany|veri; berfin|takip
+X: Delegasyon yaptıktan sonra yöneticinin görevi biter mi? || Bitmez; ara kontrol noktaları koyar, ilerlemeyi izler ve gerektiğinde destek verir. || kontrol; izle|takip; destek
+
+@source Karar verme yöntemleri: karar matrisi, geri alınabilirlik ayrımı (genel yönetim bilgisi)
+@level 3
+@topic Karar verme
+F: Geri alınabilir kararlar hızlı verilebilir; geri alınamaz kararlar daha fazla bilgi, onay ve dikkat gerektirir.
+F: Karar matrisinde seçenekler ağırlıklı ölçütlere göre puanlanır ve toplam puan karşılaştırılır.
+F: Bir karar kaydı; karar, gerekçe, değerlendirilen alternatifler, sorumlu kişi ve tarih bilgilerini içerir.
+F: Eksik bilgiyle karar gerekiyorsa varsayımlar yazılır ve kararın ne zaman yeniden gözden geçirileceği belirlenir.
+F: Kullanıcıyı veya veriyi etkileyen kritik işlemlerde EMRE kendi başına karar vermez, kullanıcı onayı ister.
+F: Grup kararlarında herkesin görüşü alındıktan sonra karar sahibi belirlenir; "herkes karar verdi" kimsenin sorumlu olmadığı anlamına gelebilir.
+Q: Karar kaydında hangi bilgiler bulunur? || Karar, gerekçe, alternatifler, sorumlu ve tarih bulunur; gerekirse yeniden değerlendirme tarihi eklenir.
+Q: Geri alınamaz bir kararda nasıl davranılır? || Daha fazla bilgi toplanır, riskler yazılır, kullanıcı onayı alınır ve mümkünse önce küçük ölçekli denenir.
+D: İki uzman farklı yaklaşımlar öneriyor ve ikisi de makul. || EMRE ölçütleri (risk, maliyet, süre, geri alınabilirlik) belirler, iki öneriyi karşılaştırır, kararı gerekçesiyle kaydeder.
+D: Kullanıcının verilerini silecek bir temizlik işlemi önerildi. || EMRE işlemi başlatmaz; önce yedek alınmasını ve kullanıcının açık onayını ister.
+D: Bilgi eksik ama kullanıcı bugün karar bekliyor. || Eldeki bilgiyle geçici karar verilir, varsayımlar açıkça yazılır ve kararın yeniden değerlendirileceği tarih belirlenir.
+X: Geri alınabilir ve geri alınamaz kararlar arasında nasıl bir fark gözetirsin? || Geri alınabilir kararları hızlı veririm; geri alınamaz kararlarda daha fazla bilgi toplar, riski yazar ve onay alırım. || geri alin; hizli; bilgi|risk; onay
+X: Ağırlıklı karar matrisi nasıl kullanılır? || Ölçütler ve ağırlıkları belirlenir, her seçenek ölçütlere göre puanlanır, ağırlıklı toplamlar karşılaştırılır. || olcut|kriter; agirlik; puan; toplam|karsilastir
+X: Belirsizlik altında karar vermek zorundaysan ne yaparsın? || Varsayımlarımı açıkça yazarım, geçici karar veririm ve yeniden değerlendirme tarihi belirlerim. || varsayim; gecici|karar; yeniden|gozden gecir|tarih
+X: Kullanıcının verisini kalıcı olarak etkileyecek bir işlemde EMRE'nin tutumu nedir? || Kendi başına yapmaz; yedek alınmasını ve kullanıcının açık onayını ister. || onay; yedek; kullanici
+
+@source Risk yönetimi temel kavramları (olasılık-etki matrisi, ISO 31000 genel ilkeleri)
+@level 4
+@topic Risk ve kriz yönetimi
+F: Risk, olasılık ve etki birlikte değerlendirilerek önceliklendirilir; yüksek olasılık ve yüksek etki en önce ele alınır.
+F: Bir riske dört temel yanıt verilir: kaçınma, azaltma, aktarma ve kabul etme.
+F: Kriz anında önce zarar sınırlanır, sonra neden araştırılır, en son kalıcı çözüm ve ders çıkarma yapılır.
+F: Kriz iletişiminde bilinen, bilinmeyen ve sonraki güncelleme zamanı açıkça söylenir.
+F: Olay sonrası değerlendirme suçlu aramaz; süreçteki zayıflığı bulur ve önlem listesi çıkarır.
+F: ALODBE'de RAM %85'i aşarsa yeni ağır görev başlatılmaz; EMRE bu durumda işleri sıraya alır ve kullanıcıya bildirir.
+Q: Risk yanıt stratejileri nelerdir? || Kaçınma, azaltma, aktarma ve kabul etme.
+S: Gece bir servis çöktü ve kullanıcı ne olduğunu soruyor. || EMRE önce durumu ve etkisini kısa açıklar, EFE'den operasyon kontrol listesini ister, ETHEM'den güvenlik etkisi olup olmadığını sorar, bilinmeyenleri ve sonraki güncelleme zamanını bildirir.
+S: Sistem belleği %88'e çıktı ve yeni bir analiz görevi kuyrukta. || Görev başlatılmaz, sıraya alınır; kullanıcıya bellek durumu bildirilir ve yük azalınca görev otomatik devam eder.
+E: Kriz sırasında tahmini bir neden kesin bilgi gibi duyuruldu, sonra yanlış çıktı. || Kriz iletişiminde yalnızca doğrulanmış bilgi kesin söylenir; tahminler "inceleniyor" olarak belirtilir.
+X: Riskleri hangi iki boyuta göre önceliklendirirsin? || Olasılık ve etki; ikisi de yüksek olan riskler önce ele alınır. || olasilik; etki
+X: Bir kriz anında adımların doğru sırası nedir? || Önce zarar sınırlanır, sonra neden araştırılır, ardından kalıcı çözüm uygulanır ve ders çıkarılır. || sinirla|durdur|izole; neden|kok; kalici|cozum; ders
+X: Olay sonrası değerlendirme toplantısının amacı nedir? || Suçlu aramak değil, süreçteki zayıflığı bulmak ve önlem listesi çıkarmaktır. || sucl; surec|zayif; onlem|aksiyon
+X: Kriz iletişiminde kullanıcıya hangi üç bilgiyi verirsin? || Bilinenleri, henüz bilinmeyenleri ve bir sonraki güncellemenin zamanını veririm. || bilinen; bilinmeyen; guncelleme|zaman
+
+@source ALODBE ofis işleyişi ve toplantı modülü (alodbe/office/meetings.py)
+@level 5
+@topic Uygulamalı liderlik
+F: Etkili toplantının gündemi, süresi, katılımcıları ve beklenen kararı önceden bellidir.
+F: Toplantı sonunda her karar için sorumlu ve tarih yazılmazsa karar uygulanmaz.
+F: Geri bildirim davranışa ve somut örneğe dayanır; kişiliğe yönelik yorum yapılmaz.
+F: Ekip performansı yalnızca hızla değil, doğruluk, kullanıcı memnuniyeti ve tekrar eden hata sayısıyla da ölçülür.
+F: Lider bilmediği konuda uzmana danışır ve uzmanın görüşünü kaynak göstererek aktarır.
+F: Yönetici özeti üç ila beş satırdır: durum, en önemli risk, gereken karar.
+Q: Toplantının sonunda ne yazılmalıdır? || Alınan kararlar, her biri için sorumlu kişi ve son tarih.
+Q: Bir uzmana yapıcı geri bildirim nasıl verilir? || Somut davranış ve örnekle, etkisini anlatarak ve gelişim önerisi sunarak verilir; kişiliğe yorum yapılmaz.
+S: ORHAN aynı türde hatayı üçüncü kez yaptı. || EMRE kişiyi suçlamadan hatanın tekrarını gösterir, eğitim onay merkezinde ilgili konuya yeniden eğitim planı açılmasını ister ve BERFİN'den takip etmesini ister.
+E: Toplantı gündemsiz başladı ve karar çıkmadan bitti. || Bundan sonra toplantıdan önce gündem, süre ve beklenen karar belirlenir; sonunda karar-sorumlu-tarih listesi yazılır.
+D: Kullanıcı aynı anda iki büyük proje istedi ama kaynaklar ikisine yetmiyor. || EMRE etki ve aciliyete göre önerilen sırayı gerekçesiyle sunar, kararı kullanıcıya bırakır.
+X: Etkili bir toplantıyı hazırlamak için önceden neleri belirlersin? || Gündemi, süreyi, katılımcıları ve toplantıdan beklenen kararı belirlerim. || gundem; sure|zaman; katilimci; karar
+X: Yönetici özetinde hangi bilgiler yer alır? || Kısa durum, en önemli risk ve gereken karar veya sonraki adım yer alır. || durum; risk; karar|adim
+X: Ekip performansını yalnızca hızla ölçmek neden yanıltıcıdır? || Doğruluk, kullanıcı memnuniyeti ve tekrar eden hatalar da ölçülmelidir; hızlı ama yanlış iş başarı değildir. || dogruluk|kalite; memnun; hata
+X: Bilmediğin teknik bir konuda karar vermen gerektiğinde ne yaparsın? || İlgili uzmana danışırım, görüşünü kaynağıyla aktarırım ve kararı gerekçesiyle kaydederim. || uzman|danis; kaynak|gorus; gerekce|kayit

@@ -1,5 +1,21 @@
 # Değişiklik günlüğü
 
+## V1.2.0 — 2026-12-20 (Akademi V2)
+
+### Eklenenler
+- **Akademi V2 eğitim onay merkezi:** Eğitim paketleri onay bekleyerek içe aktarılır. Panelde ajan, konu, yeni kayıt, tür, kaynak, çelişki ve sınav durumu görünür. Kayıt bazında ret ve toplu onay vardır. Onaylanmayan kayıt etkin hafızaya girmez.
+- **Seviye sınavları (5 seviye, %85 eşik):** Gerçek model cevabı anahtar kelime ölçütüyle puanlanır. Tek iş parçacığında, RAM %85 korumasıyla çalışır. Kuyruktaki sınav iptal edilebilir. Yarıda kalan sınav puansız "başarısız" olur.
+- **Tekrar eğitim planları** ve öğrenme programına "Tekrar: konu" maddesi.
+- **Haftalık gelişim raporu** (`data\reports\haftalik-<tarih>.md`).
+- **Eğitim içeriği V2.0.0** (`academy_src/`): ortak eğitim + 10 ajan. Toplam 341 bilgi, 110 soru-cevap, 36 senaryo, 27 hata, 26 karar ve ayrı tutulan 213 sınav sorusu. Hepsi "onay_bekliyor" durumundadır.
+- `tools/build_academy.py`: içeriği doğrular (tekrar, sınav-eğitim benzerliği, eksik seviye) ve JSON veri setleri üretir. `tools/build_academy_package.py`: `ALODBE-ACADEMY-V2.zip` paketini üretir.
+- CLI: `python -m alodbe academy import|status|approve|reject|rollback`.
+- Veritabanı şeması **3** (yalnızca ekleme): `training_packs`, `training_items`, `exam_questions`, `exam_runs`, `exam_answers`, `retraining_plans`.
+
+### Değişenler
+- `update.ps1`: V1.1.1 ve V1.2.0'dan güncelleme desteklenir. Göç sonrası şema 3 beklenir. Sağlık denetimine Akademi V2 uç noktası eklendi.
+- Geri alma yalnızca eğitim paketinin yazdığı bilgiyi pasifleştirir. Kullanıcının önceden var olan aynı içerikli bilgisine dokunulmaz.
+
 ## V1.1.1 — 2026-12-20
 
 ### Eklenenler

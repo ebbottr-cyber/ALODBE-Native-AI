@@ -1,4 +1,4 @@
-# Test raporu — ALODBE-Native-AI V1.1.1
+# Test raporu — ALODBE-Native-AI V1.2.0 (Akademi V2)
 
 Tarih: 2026-12-20. Bu rapordaki sonuçlar gerçekten çalıştırılmış testlerin sonuçlarıdır.
 Çalıştırılamayan testler **NOT_RUN** olarak işaretlidir.
@@ -20,7 +20,7 @@ Komut: `python -m unittest discover -s tests -t . -v`
 
 Gerçek motor testi için `ALODBE_TEST_LLAMA_SERVER` ve `ALODBE_TEST_GGUF` ortam değişkenleri verildi.
 
-**Sonuç: 125 test çalıştı. 124 PASS, 0 FAIL, 1 NOT_RUN** (NOT_RUN olan test Windows Job Object testidir).
+**Sonuç: 143 test çalıştı. 142 PASS, 0 FAIL, 1 NOT_RUN** (NOT_RUN olan test Windows Job Object testidir).
 
 | Dosya | Test sayısı | Kapsam |
 |---|---|---|
@@ -31,8 +31,9 @@ Gerçek motor testi için `ALODBE_TEST_LLAMA_SERVER` ve `ALODBE_TEST_GGUF` ortam
 | `test_academy.py` | 16 | Bilgi hattı, beceri yaşam döngüsü ve geri alma, günlük rapor, veri seti ve holdout. |
 | `test_engine.py` | 5 | **Gerçek llama-server ve GGUF** ile yükleme, çıkarım, bütçe ve boşaltma. |
 | `test_web.py` | 14 | Gerçek uvicorn: güvenlik başlıkları, Host, X-ALODBE ve Origin denetimleri. V1.1 uç noktaları ve 3D ofis statik dosyaları. |
-| `test_v11.py` | 24 | Ayrıntılar aşağıda. |
+| `test_v11.py` | 24 | Ayrıntılar aşağıda. Güncelleme yolu artık şema 3'ü bekler. |
 | `test_remote.py` | 16 | Telefondan erişim (V1.1.1). Ayrıntılar aşağıda. |
+| `test_academy_v2.py` | 18 | Akademi V2 (V1.2.0): şema 3 göçü, onay merkezi, sınavlar (gerçek llama-server dahil), yeniden eğitim, CLI, API. Ayrıntılar aşağıda. |
 
 `test_v11.py` kapsamı:
 
@@ -109,11 +110,36 @@ Konsolda JavaScript hatası görülmedi.
 
 Not: Bu test ortamındaki tarayıcı, adla açılan yerel HTTPS bağlantılarını kesiyor. Bu yüzden tarayıcı vekile `https://127.0.0.1` ile bağlandı ve vekil Tailscale adını Host/Origin olarak iletti. Origin denetiminin kendisi birim testleriyle doğrulandı.
 
+## Akademi V2 testleri (V1.2.0)
+
+Ayrıntılı liste: `ALODBE-ACADEMY-V2.zip` içindeki `TEST-RESULTS.md` (kaynağı: `academy_package/TEST-RESULTS.md`).
+
+- **`test_academy_v2.py` (18 PASS):**
+  - Şema 3 göçü
+  - Onay bekleyen kayıtların hafızaya ve istemlere girmemesi
+  - Tekrarsız onay ve doğru kapsam
+  - Ret ve geri alma (silmeden, kullanıcı bilgisine dokunmadan)
+  - Tam paketin içe aktarımı
+  - Sınav geçme ve kalma (%85), tekrar eğitim planı, haftalık rapor
+  - Model yokken ve RAM %85'teyken sınav başlamaması; iptal; yarıda kalan sınavın puansız `failed` olması
+  - Gerçek llama-server ile sınav hattı
+  - CLI ve API
+- **Akademi tarayıcı testi (`tests/e2e/academy_e2e.js`): 15/15 PASS.** Doğrulananlar:
+  - Onay merkezinin listelenmesi
+  - İnceleme ve tek kayıt reddi
+  - Seçili paketin onayı
+  - Sınavın gerçekten çalışması ve betikli cevaplarla "kaldı" sonucu
+  - Cevap ayrıntıları, tekrar planı, "yapılmadı" gösterimi ve haftalık rapor
+  - Telefon görünümü
+  - JavaScript hatası olmaması
+- **Kurulum benzetimi:** V1.1.1 (şema 2) verisinde şu adımlar çalıştı: göç, veri kaybı denetimi, içe aktarma (540 kayıt, 213 soru), idempotent yeniden içe aktarma, durum ve manifest eşleşmesi, onay, geri alma ve yeniden kurulum.
+- **Gerçek sınav puanı:** **NOT_RUN.** Sunucudaki gerçek modelle hiçbir ajan sınavı çalıştırılmadı.
+
 ## PowerShell denetimleri
 
 | Denetim | Sonuç |
 |---|---|
-| Tüm `.ps1` dosyalarının (9 dosya, `update.ps1` ve `remote-access.ps1` dahil) ayrıştırıcı ile sözdizimi denetimi | PASS |
+| Tüm `.ps1` dosyalarının (12 dosya; `update.ps1`, `remote-access.ps1` ve Akademi paketinin `install/verify/rollback.ps1` betikleri dahil) ayrıştırıcı ile sözdizimi denetimi | PASS |
 | `Resolve-InstallRoot` (InstallDir düzeltmesi): açık yol, betik klasörü, `ALODBE_ROOT`, varsayılan yol ve yabancı klasör reddi | PASS (pwsh 7, Linux) |
 | Paket `SHA256SUMS.txt` doğrulama döngüsü | PASS (paketleme bölümüne bakın) |
 
@@ -123,18 +149,19 @@ Paket ayrı bir boş klasöre açıldı ve aşağıdaki denetimler yapıldı.
 
 | Denetim | Sonuç |
 |---|---|
-| `SHA256SUMS.txt` (PowerShell `Get-FileHash`) | PASS. 92 dosya denetlendi, 0 uyuşmazlık. |
-| Açılmış paketin testleri, temiz venv ve `python -I` ile | PASS. 125 test çalıştı, 2 NOT_RUN. NOT_RUN olanlar: Windows Job Object testi ve gerçek motor testi (bu çalıştırmada model yolu verilmedi). |
+| `SHA256SUMS.txt` (PowerShell `Get-FileHash`) | PASS. Uygulama paketinde 107 dosya, 0 uyuşmazlık. |
+| `ALODBE-ACADEMY-V2` `checksums.sha256` | PASS. 136 dosya, 0 uyuşmazlık. |
+| Açılmış paketin testleri, temiz venv ve `python -I` ile | PASS. 143 test çalıştı, 1 NOT_RUN (Windows Job Object). |
 | Windows tekerlekleriyle çevrimdışı kurulum çözümlemesi | PASS. 15 paket çözümlendi. Kullanılan seçenekler: `--platform win_amd64 --no-index --require-hashes`. |
 
 ## NOT_RUN (çalıştırılamadı)
 
 | Öğe | Neden | Sunucuda nasıl doğrulanır |
 |---|---|---|
-| `update.ps1` ve `install.ps1`'in gerçek Windows çalıştırması, otomatik geri dönüş | Windows yok. Python adımları (db_check, upgrade-config, migrate, compare) Linux'ta test edildi. | `update.ps1` çıktısı ve `data\logs\update-*.log` |
+| `update.ps1`, `install.ps1` ve Akademi `install/verify/rollback.ps1` betiklerinin gerçek Windows çalıştırması, otomatik geri dönüş | Windows yok. Python adımları (db_check, upgrade-config, migrate, compare) Linux'ta test edildi. | `update.ps1` çıktısı ve `data\logs\update-*.log` |
 | `start.ps1` / `stop.ps1` Windows çalıştırması | Windows yok. Kök bulma mantığı pwsh ile test edildi. | `C:\ALODBE-Native-AI\start.ps1` |
 | Windows Job Object 10 GB sınırı | Yalnızca Windows'ta çalışır. | `update.ps1`, testleri ve `/api/guardian` denetimini otomatik çalıştırır. |
-| Qwen3-4B ile gerçek davranış: plan kalitesi, Türkçe, görev atama doğruluğu | Hazırlama ortamında gerçek model yok. | Panel → Görevler'de bir görev verin. |
+| Qwen3-4B ile gerçek davranış: plan kalitesi, Türkçe, görev atama doğruluğu, **Akademi seviye sınavı puanları** | Hazırlama ortamında gerçek model yok. | Panel → Görevler'de bir görev verin. |
 | Gerçek mikrofon, SAPI Türkçe sesleri, "ALODBE" uyandırma kelimesi | Ses donanımı ve Windows yok. | Panel → Sesli asistan |
 | Vikipedi araştırması (gerçek internet) | Hazırlama ağında engelli. Uç nokta ve ret yolu test edildi. | `[network] internet = true`, ardından Akademi |
 | Gerçek GPU'suz Windows tarayıcısında 3D performansı | Ortam yok. SwiftShader ile çalıştı. | Kalite: düşük/orta |
@@ -158,11 +185,13 @@ Paket ayrı bir boş klasöre açıldı ve aşağıdaki denetimler yapıldı.
 - URL güvenliği
 - Telefondan şifreli erişim (Tailscale), V1.1.1
 - Windows güncelleme hatası düzeltmesi, V1.1.1
+- Akademi V2: eğitim onay merkezi, seviye sınavları, tekrar eğitim planı, haftalık rapor (V1.2.0)
 
 **Kısmi:**
 - **Sesli asistan:** Sesli cevap çalışıyor. Tarayıcı ses tanıma isteğe bağlı ve bulut kullanabilir.
 
 **Eksik (planned):**
 - Çevrimdışı konuşma tanıma (whisper.cpp)
-- Gerçek model eğitimi (fine-tuning)
+- Gerçek model eğitimi (fine-tuning). Akademi V2 bilinçli olarak hafıza tabanlıdır.
+- Akademi içeriğinin hedef sayılara ulaşması (şu an hedefin yaklaşık %2–20'si) ve kaynaklardan doğrulanması
 - "Öğreniyor" durumunu tetikleyen arka plan öğrenme işi

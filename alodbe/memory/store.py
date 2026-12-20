@@ -13,7 +13,7 @@ import time
 from contextlib import contextmanager
 from pathlib import Path
 
-SCHEMA_VERSION = 2
+SCHEMA_VERSION = 3
 APPLICATION_ID = 0x414C4F44  # "ALOD"
 
 SCHEMA = """
@@ -163,6 +163,46 @@ UPDATE conversations SET persona = CASE persona
     WHEN 'developer' THEN 'orhan' WHEN 'operations' THEN 'efe' ELSE persona END;
 """
 
+# V1.1.x -> V1.2.0 (Akademi V2): yalnızca yeni tablolar; mevcut tablolara ve satırlara dokunulmaz.
+MIGRATION_V3 = """
+CREATE TABLE training_packs (
+    id TEXT PRIMARY KEY, agent TEXT NOT NULL, title TEXT NOT NULL, version TEXT NOT NULL, sha256 TEXT NOT NULL,
+    sources TEXT NOT NULL, item_count INTEGER NOT NULL,
+    status TEXT NOT NULL CHECK (status IN ('pending','approved','rejected','rolled_back')),
+    conflicts INTEGER NOT NULL DEFAULT 0, imported_at REAL NOT NULL, decided_at REAL, note TEXT
+);
+CREATE TABLE training_items (
+    id TEXT PRIMARY KEY, pack_id TEXT NOT NULL REFERENCES training_packs(id), agent TEXT NOT NULL,
+    kind TEXT NOT NULL CHECK (kind IN ('fact','qa','scenario','error','decision')),
+    level INTEGER NOT NULL CHECK (level BETWEEN 1 AND 5), topic TEXT NOT NULL, content TEXT NOT NULL,
+    source TEXT NOT NULL, difficulty TEXT NOT NULL, verification TEXT NOT NULL,
+    status TEXT NOT NULL CHECK (status IN ('pending','approved','rejected','rolled_back')),
+    conflict TEXT, fact_id INTEGER, created_at REAL NOT NULL, decided_at REAL
+);
+CREATE INDEX training_items_pack ON training_items(pack_id, status);
+CREATE TABLE exam_questions (
+    id TEXT PRIMARY KEY, agent TEXT NOT NULL, level INTEGER NOT NULL CHECK (level BETWEEN 1 AND 5),
+    topic TEXT NOT NULL, question TEXT NOT NULL, reference TEXT NOT NULL, keywords TEXT NOT NULL,
+    min_hits INTEGER NOT NULL, source TEXT NOT NULL, created_at REAL NOT NULL
+);
+CREATE TABLE exam_runs (
+    id INTEGER PRIMARY KEY, agent TEXT NOT NULL, level INTEGER NOT NULL,
+    status TEXT NOT NULL CHECK (status IN ('queued','running','done','failed','cancelled')),
+    total INTEGER NOT NULL DEFAULT 0, answered INTEGER NOT NULL DEFAULT 0, correct INTEGER NOT NULL DEFAULT 0,
+    score REAL, passed INTEGER, threshold REAL NOT NULL, model TEXT, error TEXT,
+    created_at REAL NOT NULL, started_at REAL, finished_at REAL
+);
+CREATE TABLE exam_answers (
+    id INTEGER PRIMARY KEY, run_id INTEGER NOT NULL REFERENCES exam_runs(id), question_id TEXT NOT NULL,
+    answer TEXT NOT NULL, hits INTEGER NOT NULL, correct INTEGER NOT NULL, latency_ms INTEGER, created_at REAL NOT NULL
+);
+CREATE TABLE retraining_plans (
+    id INTEGER PRIMARY KEY, agent TEXT NOT NULL, level INTEGER NOT NULL, topic TEXT NOT NULL, run_id INTEGER,
+    items TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'open' CHECK (status IN ('open','done')),
+    created_at REAL NOT NULL, UNIQUE(agent, level, topic, run_id)
+);
+"""
+
 MANAGERS = ("emre", "berfin")
 SCOPES = ("shared", "employee", "private")
 MEMORY_TYPES = ("semantic", "procedural", "experience", "task", "short")
@@ -220,6 +260,15 @@ class Memory:
                         self._db.execute("ROLLBACK")
                     raise
                 self.migrated_from = 1
+                version = 2
+            if version == 2:
+                try:
+                    self._db.executescript("BEGIN IMMEDIATE;" + MIGRATION_V3 + "PRAGMA user_version=3;COMMIT;")
+                except sqlite3.Error:
+                    if self._db.in_transaction:
+                        self._db.execute("ROLLBACK")
+                    raise
+                self.migrated_from = self.migrated_from or 2
             self.fts = bool(self._db.execute(
                 "SELECT 1 FROM sqlite_master WHERE name='facts_fts'").fetchone())
 

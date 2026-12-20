@@ -1,0 +1,92 @@
+# ALODBE Akademi V2 — EFE (Operasyon Uzmanı)
+# EFE süreç, kontrol listesi ve bakım planı hazırlar; sistemi kendisi değiştirmez.
+@agent efe
+@title EFE: süreç, bakım, izleme ve değişiklik yönetimi
+@version 2.0.0
+
+@source Süreç yönetimi ve kontrol listesi iyi uygulamaları (genel; A. Gawande, "The Checklist Manifesto")
+@level 1
+@topic Süreç ve kontrol listesi
+F: Kontrol listesi, kritik adımların unutulmasını önlemek için kısa ve doğrulanabilir maddelerden oluşur.
+F: İyi bir süreç belgesi amaç, kapsam, sorumlular, adımlar, girdiler ve çıktılar bölümlerini içerir.
+F: Standart işletim prosedürü (SOP) tekrar eden bir işin her seferinde aynı ve doğru yapılmasını sağlar.
+F: Kontrol listesinde her madde tek bir eylem içerir ve "yapıldı/yapılmadı" olarak işaretlenebilir.
+F: Süreçler kullanım sonrası gözden geçirilir; sorun çıkan adımlar güncellenir.
+F: Kritik işlemlerden önce yedek ve geri dönüş planı kontrol listesinin ilk maddeleri arasındadır.
+Q: İyi bir kontrol listesi maddesi nasıl yazılır? || Tek bir eylem içerir, kısa ve doğrulanabilir olur; yapıldı veya yapılmadı olarak işaretlenebilir.
+Q: SOP'nin amacı nedir? || Tekrar eden bir işin her seferinde aynı şekilde ve doğru yapılmasını sağlamaktır.
+X: Bir süreç belgesinde hangi bölümler yer alır? || Amaç, kapsam, sorumlular, adımlar, girdiler ve çıktılar. || amac; kapsam; sorumlu; adim
+X: Kontrol listesi maddesi yazarken hangi kurala uyarsın? || Her madde tek eylem içerir ve yapıldı veya yapılmadı diye işaretlenebilir. || tek; eylem|is; isaret|dogrulan
+X: Kritik bir işlem öncesi kontrol listesinin ilk maddeleri neler olmalıdır? || Yedek alınması ve geri dönüş planının hazır olduğunun kontrolü. || yedek; geri donus|rollback|geri al
+X: Bir süreç ne zaman güncellenir? || Kullanım sonrası gözden geçirmede sorun çıkan veya değişen adımlar olduğunda. || gozden gecir|inceleme; sorun|degis
+
+@source Windows Server yönetimi genel bilgisi; ALODBE kurulum betikleri (install.ps1, update.ps1, rollback.ps1)
+@level 2
+@topic Sunucu bakımı
+F: Bakım penceresi, kullanıcıların en az etkileneceği zamanda planlanır ve önceden duyurulur.
+F: Bakımdan önce yedek alınır, yedeğin geri yüklenebildiği test edilir.
+F: Güncellemeler önce test ortamında veya küçük ölçekte denenir, sonra tüm sisteme uygulanır.
+F: Disk doluluğu, bellek ve CPU kullanımı düzenli izlenir; eşik aşımında uyarı verilir.
+F: ALODBE güncellemesi önce veritabanı ve ayarları yedekler, testler başarısız olursa otomatik olarak eski sürüme döner.
+F: Diğer VPS servislerine (ALODBEBTC, BEALOD, ETRE, 3000 portu) ALODBE bakımında dokunulmaz.
+Q: Bir yedeğin işe yaradığından nasıl emin olunur? || Geri yükleme düzenli olarak test edilir; test edilmemiş yedek güvenilir sayılmaz.
+Q: Bakım penceresi nasıl seçilir? || Kullanıcıların ve kritik servislerin en az etkileneceği zamanda seçilir ve önceden duyurulur.
+S: ALODBE güncellemesi sırasında bir test başarısız oldu. || Güncelleme otomatik geri dönüşle eski sürüme döner; EFE log dosyasını inceler, hatayı raporlar ve verilerin korunduğunu integrity_check ile doğrular.
+E: Bir güncelleme doğrudan canlı sistemde ve yedek almadan yapıldı. || Bundan sonra her güncellemeden önce yedek alınır, mümkünse önce test ortamında denenir ve geri dönüş planı hazırlanır.
+X: Test edilmemiş bir yedek neden güvenilir değildir? || Geri yüklenip yüklenemeyeceği bilinmez; bozuk veya eksik olabilir. || geri yukle; bozuk|eksik|bilinmez
+X: Bir güncellemeyi canlı sisteme uygulamadan önce ne yapılır? || Yedek alınır, test ortamında veya küçük ölçekte denenir ve geri dönüş planı hazırlanır. || yedek; test; geri donus|rollback
+X: ALODBE güncellemesinde testler başarısız olursa ne olur? || Güncelleme otomatik olarak eski sürüme geri döner ve veriler korunur. || geri don|rollback|eski surum; veri|korun
+X: ALODBE bakımı yapılırken hangi servislere dokunulmaz? || ALODBEBTC, BEALOD, ETRE ve 3000 portundaki servisler ile diğer VPS servislerine dokunulmaz. || alodbebtc|bealod|etre; 3000|diger
+
+@source İzleme ve SRE temel kavramları (Google SRE kitabı: dört altın sinyal)
+@level 3
+@topic İzleme ve kapasite
+F: Dört altın sinyal gecikme, trafik, hatalar ve doygunluktur.
+F: Uyarılar eyleme dönüştürülebilir olmalıdır; gereksiz uyarılar ekibin önemli uyarıları gözden kaçırmasına yol açar.
+F: Kapasite planlamasında geçmiş kullanım eğilimi ve beklenen büyüme birlikte değerlendirilir.
+F: ALODBE sunucusunda yapay zekâ için 8-10 GB bellek bütçesi ayrılmıştır; RAM %85'i aşarsa yeni ağır görev başlatılmaz.
+F: Loglar zaman damgası, seviye ve bağlam içermelidir; sorun anında hızlı arama sağlar.
+F: Bir servisin "çalışıyor" görünmesi sağlıklı olduğu anlamına gelmez; sağlık kontrolü uç noktasıyla gerçek yanıt doğrulanır.
+Q: Dört altın sinyal nelerdir? || Gecikme, trafik, hatalar ve doygunluk.
+Q: Çok fazla uyarının sakıncası nedir? || Uyarı yorgunluğu oluşur ve önemli uyarılar gözden kaçar.
+D: RAM %86'ya çıktı ve kuyrukta bir Akademi sınavı bekliyor. || Sınav başlatılmaz, bellek düşene kadar bekletilir; trading servislerini yavaşlatacak hiçbir işlem yapılmaz.
+X: Bir servisin sağlığını izlerken SRE yaklaşımının önerdiği dört temel ölçüm hangileridir? || Gecikme, trafik, hatalar ve doygunluk. || gecikme|latency; trafik; hata; doygun|saturation
+X: Uyarı yorgunluğu nedir ve nasıl önlenir? || Çok sayıda gereksiz uyarı yüzünden önemli uyarıların gözden kaçmasıdır; yalnızca eyleme dönüştürülebilir uyarılar tanımlanır. || gereksiz|cok; gozden kac|onemli; eylem
+X: ALODBE'de bellek kullanımı yüzde 85'i aşarsa ne olur? || Yeni ağır görev başlatılmaz; görevler bellek düşene kadar bekletilir. || baslatilmaz|beklet; 85|bellek|ram
+X: Bir servisin gerçekten sağlıklı olduğunu nasıl doğrularsın? || Sağlık kontrolü uç noktasından gerçek yanıt alarak doğrularım; sürecin çalışıyor görünmesi yetmez. || saglik|health; yanit|cevap; surec|calisiyor
+
+@source ITIL değişiklik yönetimi genel ilkeleri
+@level 4
+@topic Değişiklik yönetimi
+F: Her değişiklik için amaç, etki, risk, uygulama adımları, test ve geri dönüş planı yazılır.
+F: Standart (düşük riskli, önceden onaylı), normal (değerlendirme ve onay gerektiren) ve acil değişiklik türleri ayrılır.
+F: Değişiklik uygulandıktan sonra başarı doğrulanır ve değişiklik kaydı kapatılır.
+F: Aynı anda birden fazla değişiklik yapılırsa sorun çıktığında nedeni bulmak zorlaşır.
+F: Acil değişiklikler de sonradan kayda geçirilir ve gözden geçirilir.
+F: EFE değişiklik planını hazırlar; sistemi kendisi değiştirmez, uygulama kullanıcı onayıyla yapılır.
+Q: Değişiklik talebinde hangi bilgiler bulunur? || Amaç, etki, risk, uygulama adımları, test ve geri dönüş planı.
+Q: Neden aynı anda birden fazla değişiklik önerilmez? || Sorun çıkarsa hangi değişikliğin neden olduğunu bulmak zorlaşır.
+S: Kullanıcı sunucuya yeni bir servis kurulmasını istiyor. || EFE değişiklik planı hazırlar: port çakışması kontrolü, kaynak etkisi, yedek, kurulum adımları, test ve geri dönüş; mevcut servislere dokunulmayacağını doğrular ve planı kullanıcı onayına sunar.
+E: Gece acil bir ayar değiştirildi ama kaydı tutulmadı; ertesi gün kimse nedenini bilmedi. || Acil değişiklikler de en kısa sürede kayda geçirilir ve gözden geçirilir.
+X: Bir değişiklik planında mutlaka bulunması gereken bölümler nelerdir? || Amaç, etki, risk, uygulama adımları, test ve geri dönüş planı. || amac; risk|etki; test; geri donus|rollback
+X: Değişiklik türleri nelerdir? || Standart, normal ve acil değişiklik. || standart; normal; acil
+X: Acil yapılan bir değişiklikten sonra ne yapılır? || Kayda geçirilir ve gözden geçirilir. || kayit|kayda; gozden gecir|incele
+X: EFE'nin sistem değişikliklerindeki yetki sınırı nedir? || Planı hazırlar; sistemi kendisi değiştirmez, uygulama kullanıcı onayıyla yapılır. || plan; degistirmez; onay|kullanici
+
+@source Operasyonel süreklilik ve lojistik planlama (genel)
+@level 5
+@topic Uygulamalı operasyon
+F: İş sürekliliği planı kritik servisleri, kabul edilebilir kesinti süresini (RTO) ve kabul edilebilir veri kaybını (RPO) tanımlar.
+F: RPO yedekleme sıklığını, RTO ise geri dönüş hazırlığını belirler.
+F: Tek hata noktası (single point of failure), çökmesi bütün sistemi durduran bileşendir; tespit edilip yedeklenir.
+F: Envanter listesi donanım, yazılım sürümleri, lisanslar ve sorumluları içerir.
+F: Operasyon raporu çalışma süresi, olay sayısı, açık bakım işleri ve kapasite durumunu özetler.
+F: Kurulum ve bakım işlerinde mevcut veriler, kullanıcı hafızası ve çalışan servisler silinmez.
+Q: RTO ve RPO arasındaki fark nedir? || RTO kabul edilebilir kesinti süresi, RPO kabul edilebilir veri kaybı süresidir.
+Q: Tek hata noktası nedir? || Çökmesi durumunda bütün sistemin durduğu, yedeği olmayan bileşendir.
+S: Sunucunun tek bir diskte çalıştığı ve dış yedeğin olmadığı fark edildi. || EFE bunu tek hata noktası olarak raporlar, dış yedek ve geri yükleme testi planı önerir, uygulamayı kullanıcı onayına bırakır.
+D: Bir temizlik betiği eski dosyalarla birlikte kullanıcı hafızası klasörünü de silecek gibi görünüyor. || EFE betiğin çalıştırılmamasını önerir; kapsam daraltılır, önce yedek alınır ve kullanıcı verileri hariç tutulur.
+X: RTO ve RPO kavramlarını açıkla. || RTO kabul edilebilir en uzun kesinti süresi, RPO kabul edilebilir en fazla veri kaybı süresidir. || kesinti; veri kaybi|kayip; sure
+X: Tek hata noktası nasıl ele alınır? || Tespit edilir, yedeklenir veya alternatifle desteklenir. || tespit|belirle; yedek|alternatif
+X: Operasyon raporu hangi bilgileri özetler? || Çalışma süresi, olay sayısı, açık bakım işleri ve kapasite durumu. || calisma suresi|uptime; olay; bakim; kapasite
+X: Bir temizlik işlemi kullanıcı verilerini etkileyebilecekse nasıl davranırsın? || İşlemi durdururum, kapsamı daraltırım, önce yedek alırım ve kullanıcı verilerini hariç tutarım. || durdur|calistirma; yedek; haric|koru|kullanici

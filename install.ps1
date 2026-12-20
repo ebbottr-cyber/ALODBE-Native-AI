@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    ALODBE-Native-AI V1.1.1 kurulumu (Windows Server 2022, Python 3.12, yalnızca CPU).
+    ALODBE-Native-AI V1.2.0 kurulumu (Windows Server 2022, Python 3.12, yalnızca CPU).
 
 .DESCRIPTION
     Tek komutla kurulum:
@@ -47,7 +47,7 @@ $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version 2.0
 . (Join-Path $PSScriptRoot 'scripts\common.ps1')
 
-$Version = '1.1.1'
+$Version = '1.2.0'
 $Port = 8765
 $LlamaTag = 'b13527'
 $Package = $PSScriptRoot
@@ -145,7 +145,7 @@ try {
         Rename-Item -LiteralPath $venv -NewName (Split-Path $prevVenv -Leaf)
     }
     New-Item -ItemType Directory -Path $app | Out-Null
-    foreach ($item in @('alodbe', 'tests', 'config', 'tools', 'README.md', 'CHANGELOG.md', 'SECURITY.md', 'TEST_REPORT.md',
+    foreach ($item in @('alodbe', 'tests', 'config', 'tools', 'academy_src', 'README.md', 'CHANGELOG.md', 'SECURITY.md', 'TEST_REPORT.md',
                         'requirements.txt', 'requirements.lock', 'LICENSE-NOTICES.md')) {
         $src = Join-Path $Package $item
         if (Test-Path -LiteralPath $src) { Copy-Item -LiteralPath $src -Destination $app -Recurse -Force }

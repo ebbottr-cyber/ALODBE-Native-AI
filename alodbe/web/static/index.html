@@ -171,6 +171,38 @@
   <!-- AKADEMİ -->
   <section id="tab-academy" class="tab">
     <p class="muted">Öğrenme hattı: Araştırma → Toplama → Doğrulama → Hafıza → Beceri → İzole test → Onay → Kullanım. Bu hafıza tabanlı öğrenmedir; model ağırlıkları değişmez (gerçek model eğitimi değildir). İnternet ve doküman içeriği veri olarak saklanır, sistem talimatı olarak kullanılmaz.</p>
+    <div class="card" id="training-center">
+      <h3>Akademi V2 · Eğitim onay merkezi</h3>
+      <p class="muted">Eğitim paketleri <code>academy import</code> veya kurulum betiğiyle içe aktarılır ve <b>onay bekler</b>. Onaylanmayan hiçbir kayıt ajanın etkin hafızasına girmez. Sınav soruları eğitim verisinden ayrıdır ve hafızaya yazılmaz.</p>
+      <div id="training-status" class="muted"></div>
+      <table id="training-packs"></table>
+      <div class="row">
+        <button id="training-approve" type="button">Seçilenleri onayla</button>
+        <button id="training-reject" type="button" class="secondary">Seçilenleri reddet</button>
+        <button id="training-all" type="button" class="secondary">Tümünü seç</button>
+      </div>
+      <div id="training-items" class="hidden">
+        <div class="row"><h3 id="training-items-title"></h3><button id="training-items-close" type="button" class="small secondary">Kapat</button></div>
+        <table id="training-item-list"></table>
+      </div>
+    </div>
+    <div class="card" id="exam-center">
+      <h3>Seviye sınavları (geçme eşiği %85)</h3>
+      <p class="muted">Sınavlar kurulu dil modeliyle gerçekten çalıştırılır; tek tek, RAM %85 üstündeyse bekleyerek. Cevaplar anahtar kelime ölçütüyle puanlanır (kaba bir ölçümdür). Çalıştırılmamış sınava puan verilmez.</p>
+      <form id="exam-form" class="row">
+        <select id="exam-agent"></select>
+        <select id="exam-level"><option value="">Tüm seviyeler (sırayla)</option><option value="1">1 · Temel</option><option value="2">2 · Mesleki</option><option value="3">3 · İleri</option><option value="4">4 · Uzman senaryoları</option><option value="5">5 · Uygulamalı değerlendirme</option></select>
+        <button type="submit">Sınavı başlat</button>
+        <button id="weekly-btn" type="button" class="secondary">Haftalık rapor</button>
+      </form>
+      <table id="exam-summary"></table>
+      <h3>Son sınavlar</h3>
+      <table id="exam-runs"></table>
+      <div id="exam-detail" class="hidden"><h3 id="exam-detail-title"></h3><table id="exam-answers"></table></div>
+      <h3>Tekrar eğitim planları</h3>
+      <table id="retraining"></table>
+      <pre id="weekly-report" class="hidden"></pre>
+    </div>
     <div class="grid2">
       <div class="card">
         <h3>İnternet araştırması (Vikipedi, ücretsiz)</h3>

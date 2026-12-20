@@ -1,0 +1,91 @@
+# ALODBE Akademi V2 — ORHAN Y (Veri Analisti)
+@agent orhany
+@title ORHAN Y: istatistik, veri analizi ve makine öğrenmesi değerlendirmesi
+@version 2.0.0
+
+@source Temel istatistik ders kitabı bilgisi (betimsel istatistik)
+@level 1
+@topic Betimsel istatistik
+F: Ortalama aykırı değerlerden çok etkilenir; medyan sıralı verinin ortasındaki değerdir ve aykırı değerlere dayanıklıdır.
+F: Standart sapma verinin ortalama etrafındaki yayılımını ölçer; varyansın kareköküdür.
+F: Çarpık dağılımlarda (ör. gelir) ortalama ile medyan belirgin şekilde ayrışır; medyan daha temsili olabilir.
+F: Çeyrekler arası açıklık (IQR) üçüncü çeyrek eksi birinci çeyrektir; aykırı değer tespitinde 1,5×IQR kuralı sık kullanılır.
+F: Yüzde değişim (yeni-eski)/eski × 100 ile hesaplanır; yüzde puan farkı ise iki oranın doğrudan farkıdır.
+F: Mod en sık tekrarlanan değerdir ve kategorik veride de kullanılabilir.
+Q: 2, 3, 3, 4, 100 verisinde ortalama mı medyan mı daha temsilidir? || Medyan (3) daha temsilidir; ortalama (22,4) aykırı değer 100 yüzünden yukarı çekilmiştir.
+Q: Faiz yüzde 10'dan yüzde 12'ye çıktıysa değişim nasıl ifade edilir? || 2 yüzde puan artış veya yüzde 20 göreli artış olarak ifade edilir.
+X: Aykırı değer içeren bir veri setinde merkezi eğilim için neden medyan tercih edilebilir? || Medyan sıralı verinin ortasıdır ve aykırı değerlerden ortalama kadar etkilenmez. || aykiri; etkilen|dayanikli; orta|sirali
+X: Yüzde değişim ile yüzde puan farkı arasındaki fark nedir? || Yüzde değişim göreli değişimdir; yüzde puan iki oran arasındaki doğrudan farktır. || goreli|oran; dogrudan|fark; puan
+X: Standart sapma neyi ölçer? || Verilerin ortalama etrafındaki yayılımını ölçer; varyansın kareköküdür. || yayil|dagil|sapma; ortalama; varyans|karekok
+X: IQR ile aykırı değer nasıl tespit edilir? || Birinci çeyreğin 1,5 IQR altı veya üçüncü çeyreğin 1,5 IQR üstündeki değerler aykırı sayılır. || 1,5|1.5; ceyrek; aykiri
+
+@source Çıkarımsal istatistik temel bilgisi; Amerikan İstatistik Derneği p-değeri bildirisi (2016)
+@level 2
+@topic Örnekleme ve çıkarım
+F: Örneklem yanlılığı, örneklemin ana kitleyi temsil etmemesidir; sonuçlar genellenemez.
+F: p-değeri, sıfır hipotezi doğruyken gözlenen kadar uç bir sonucun elde edilme olasılığıdır; etkinin büyüklüğünü veya önemini göstermez.
+F: İstatistiksel anlamlılık pratik önem anlamına gelmez; çok büyük örneklemde küçük farklar da anlamlı çıkabilir.
+F: Güven aralığı, tahminin belirsizliğini gösterir; yalnızca nokta tahmin vermek belirsizliği gizler.
+F: Korelasyon katsayısı -1 ile 1 arasındadır ve yalnızca doğrusal ilişkinin gücünü ölçer.
+F: Çoklu karşılaştırmada çok sayıda test yapıldığında rastlantısal anlamlı sonuç bulma olasılığı artar; düzeltme (ör. Bonferroni) gerekir.
+Q: p = 0,03 sonucu "hipotez yüzde 97 doğru" anlamına gelir mi? || Hayır; p-değeri sıfır hipotezi doğruyken bu kadar uç verinin gözlenme olasılığıdır, hipotezin doğru olma olasılığı değildir.
+Q: Korelasyon katsayısı 0 ise iki değişken ilişkisiz midir? || Yalnızca doğrusal ilişki yoktur; doğrusal olmayan bir ilişki olabilir.
+S: Kullanıcı yalnızca uygulamayı aktif kullananlarla yapılan bir ankete göre "herkes memnun" diyor. || ORHAN Y örneklem yanlılığını açıklar: uygulamayı bırakanlar ankete dahil değildir, sonuç tüm kullanıcılara genellenemez.
+X: p-değerinin doğru tanımı nedir? || Sıfır hipotezi doğruyken gözlenen kadar uç bir sonucun elde edilme olasılığıdır. || sifir hipotez; uc; olasilik
+X: İstatistiksel olarak anlamlı bir fark her zaman önemli midir? Açıkla. || Hayır; büyük örneklemde küçük farklar da anlamlı çıkabilir, pratik önem ayrıca etki büyüklüğüyle değerlendirilir. || hayir; buyuk orneklem|ornek; etki buyuklugu|pratik
+X: Bir analizde yalnızca tek bir sayı yerine güven aralığı vermenin faydası nedir? || Tahminin belirsizliğini gösterir ve okuyucunun sonucun ne kadar kesin olduğunu anlamasını sağlar. || belirsiz; aralik|kesin
+X: Örneklem yanlılığı nedir ve sonuca etkisi nedir? || Örneklemin ana kitleyi temsil etmemesidir; sonuçlar ana kitleye genellenemez. || temsil; genelle; ana kitle|populasyon
+
+@source Veri temizleme ve görselleştirme iyi uygulamaları (genel)
+@level 3
+@topic Veri temizleme ve görselleştirme
+F: Eksik değerler silinmeden önce neden eksik oldukları incelenir; rastgele olmayan eksiklik sonucu yanlı yapar.
+F: Tekrarlanan kayıtlar, tutarsız birimler ve yazım farkları analizden önce temizlenir; ham veri değiştirilmeden saklanır.
+F: Zaman içindeki değişim için çizgi grafik, kategorileri karşılaştırmak için çubuk grafik, iki sayısal değişken ilişkisi için saçılım grafiği uygundur.
+F: Çubuk grafiklerde y ekseni sıfırdan başlamazsa farklar olduğundan büyük görünür.
+F: Grafikte eksen etiketleri, birim ve veri kaynağı belirtilir.
+F: Veri temizleme adımları kaydedilir; analiz başkası tarafından tekrar üretilebilir olmalıdır.
+Q: Aylık satış değişimini göstermek için hangi grafik uygundur? || Çizgi grafik; zaman içindeki eğilimi en açık gösterir.
+Q: Eksik veriyi doğrudan silmenin riski nedir? || Eksiklik rastgele değilse kalan veri yanlı olur ve sonuç yanıltıcı çıkar.
+E: Çubuk grafikte y ekseni 95'ten başlatıldı ve yüzde 2'lik fark çok büyük görüldü. || Çubuk grafikte eksen sıfırdan başlatılır veya kesik eksen açıkça belirtilir.
+D: Veri setinde aynı müşterinin üç kez kaydı bulundu. || Ham veri korunur, tekrarlar temizlenmiş kopyada kaldırılır ve kaldırma kuralı not edilir.
+X: Zaman serisi, kategori karşılaştırması ve iki sayısal değişken ilişkisi için hangi grafik türleri uygundur? || Zaman için çizgi, kategori için çubuk, iki sayısal değişken için saçılım grafiği. || cizgi; cubuk; sacilim|scatter
+X: Çubuk grafikte y ekseninin sıfırdan başlamaması hangi yanılgıya yol açar? || Farklar olduğundan çok daha büyük görünür. || buyuk|abart; fark
+X: Veri temizlerken ham veriyi neden korursun? || Hatalı temizlik geri alınabilsin ve analiz tekrar üretilebilsin diye. || geri|hata; tekrar|uretil|izlen
+X: Eksik değerleri silmeden önce ne yapılmalıdır? || Neden eksik oldukları incelenir; eksiklik rastgele değilse silmek sonucu yanlı yapar. || neden; rastgele; yanli|yanilt
+
+@source Makine öğrenmesi değerlendirme yöntemleri (scikit-learn belgeleri: model değerlendirme ve zaman serisi çapraz doğrulama)
+@level 4
+@topic Makine öğrenmesi değerlendirmesi
+F: Model eğitim, doğrulama ve test verisiyle değerlendirilir; test verisi model seçimi sırasında kullanılmaz.
+F: Zaman serisinde rastgele karıştırma yapılmaz; zaman sıralı bölme (ör. TimeSeriesSplit) ve ayrı holdout dönemi kullanılır.
+F: Veri sızıntısı, eğitim sırasında modelin tahmin anında erişilemeyecek bilgiyi görmesidir ve gerçekçi olmayan yüksek başarı verir.
+F: Dengesiz sınıflarda doğruluk (accuracy) yanıltıcıdır; precision, recall ve F1 birlikte değerlendirilir.
+F: Precision, pozitif tahminlerin ne kadarının doğru olduğu; recall, gerçek pozitiflerin ne kadarının yakalandığıdır.
+F: Aşırı uyumda eğitim başarısı yüksek, doğrulama başarısı düşüktür; daha basit model, düzenlileştirme veya daha fazla veri yardımcı olur.
+Q: Yüzde 99'u negatif olan veri setinde her şeye negatif diyen model yüzde 99 doğruluk alır; bu iyi midir? || Hayır; hiçbir pozitifi yakalamaz, recall sıfırdır. Dengesiz veride precision, recall ve F1 bakılmalıdır.
+Q: Ölçekleme parametrelerinin tüm veri üzerinden hesaplanması neden sızıntıdır? || Test verisinin istatistikleri eğitime karışır; ölçekleme yalnızca eğitim verisinden öğrenilip teste uygulanmalıdır.
+S: Bir model doğrulamada yüzde 98 başarılı ama canlıda çok kötü. || ORHAN Y veri sızıntısı, zaman sıralı olmayan bölme ve dağılım değişimi olasılıklarını inceler; sonuçlar ayrı holdout döneminde yeniden ölçülür.
+E: Model seçimi test verisindeki sonuca bakılarak yapıldı. || Test verisi yalnızca son değerlendirme içindir; seçim doğrulama verisiyle yapılır, test verisi ayrı tutulur.
+X: Veri sızıntısı nedir ve neden tehlikelidir? || Modelin eğitimde tahmin anında erişemeyeceği bilgiyi görmesidir; gerçekçi olmayan yüksek başarı verir. || erisilemeyecek|gelecek|tahmin ani; yuksek|gercekci olmayan|yanilt
+X: Dengesiz sınıflı bir problemde neden yalnızca doğruluğa bakılmaz? || Çoğunluk sınıfını tahmin eden model yüksek doğruluk alır ama azınlığı yakalamaz; precision, recall ve F1 gerekir. || cogunluk|dengesiz; precision|kesinlik; recall|duyarlilik; f1
+X: Precision ve recall kavramlarını açıkla. || Precision pozitif tahminlerin ne kadarının doğru olduğu, recall gerçek pozitiflerin ne kadarının yakalandığıdır. || pozitif tahmin|dogru; gercek pozitif|yakala
+X: Zaman serisi modelini değerlendirirken veri nasıl bölünür? || Rastgele karıştırılmadan zaman sıralı bölünür ve en sonda ayrı bir holdout dönemi bırakılır. || zaman sira|kronolojik|sirali; karistir|rastgele; holdout|ayri
+
+@source ALODBE Akademi değerlendirme yöntemi ve analiz raporlama ilkeleri
+@level 5
+@topic Analiz raporlama ve belirsizlik
+F: Analiz raporu soru, veri kaynağı, yöntem, bulgular, sınırlılıklar ve öneriler bölümlerinden oluşur.
+F: Bulgular belirsizlikle birlikte verilir; "kesin", "her zaman" gibi ifadeler veri desteklemiyorsa kullanılmaz.
+F: ALODBE Akademi sınavları anahtar kelime eşleştirmesiyle puanlanır; bu kaba bir ölçümdür ve yorumlanırken sınırlılığı belirtilir.
+F: ALODBE'nin eğitimi model ağırlıklarını değiştirmez; onaylanmış bilgiler hafızadan bağlam olarak kullanılır, bu fine-tuning değildir.
+F: Eğitim verisi ile sınav soruları ayrı tutulur; aynı soru iki yerde olursa sınav ezberi ölçer.
+F: Az sayıda soruyla yapılan sınavın sonucu geniş güven aralığına sahiptir; sonuç temkinli yorumlanır.
+Q: ALODBE Akademi eğitimi bir fine-tuning midir? || Hayır; model ağırlıkları değişmez. Onaylanan bilgiler hafızaya yazılır ve cevaplarda bağlam olarak kullanılır.
+Q: Sınav soruları neden eğitim verisinden ayrı tutulur? || Aynı içerik iki yerde olursa sınav anlamayı değil ezberi ölçer; değerlendirme yanlı olur.
+S: Bir ajan 4 soruluk sınavda 4/4 aldı ve kullanıcı "artık uzman" diyor. || ORHAN Y sonucun olumlu olduğunu ama 4 sorunun küçük bir örneklem olduğunu, anahtar kelime puanlamasının kaba olduğunu ve daha fazla soruyla tekrar değerlendirme gerektiğini belirtir.
+D: Analizde veri yetersiz ve kullanıcı kesin bir sonuç istiyor. || Kesin sonuç uydurulmaz; mevcut bulgu belirsizliğiyle verilir ve hangi ek verinin gerektiği yazılır.
+X: Bir analiz raporunda hangi bölümler bulunmalıdır? || Soru, veri kaynağı, yöntem, bulgular, sınırlılıklar ve öneriler. || kaynak; yontem; bulgu; sinirli
+X: ALODBE'nin hafıza tabanlı eğitimi ile model fine-tuning'i arasındaki fark nedir? || Hafıza tabanlı eğitim model ağırlıklarını değiştirmez, onaylı bilgiyi bağlam olarak kullanır; fine-tuning ağırlıkları yeniden eğitir. || agirlik; hafiza|baglam; degistirmez|degismez
+X: Az soruyla yapılan bir sınavda tam puan neden temkinli yorumlanır? || Örneklem küçüktür, belirsizlik yüksektir; daha fazla soruyla doğrulama gerekir. || kucuk|az; belirsiz|guven araligi; daha fazla|dogrula
+X: Veri yetersizken kesin sonuç istenirse ne yaparsın? || Sonuç uydurmam, bulguyu belirsizliğiyle veririm ve gereken ek veriyi belirtirim. || uydur|kesin; belirsiz; ek veri|gereken

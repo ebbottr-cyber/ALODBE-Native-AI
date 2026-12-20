@@ -186,6 +186,38 @@ def cmd_remote(args):
     return 0
 
 
+def cmd_academy(args):
+    """Akademi V2 paketleri: içe aktarma (onay bekler), durum, onay/ret, geri alma. Sınavlar panelden çalışır."""
+    from .core import Core
+    cfg = config_module.load(args.config, args.root)
+    core = Core(cfg)
+    training = core.training  # sınav iş parçacığı başlatılmaz; yalnızca veritabanı işlemleri
+    try:
+        if args.action == "import":
+            if not args.path:
+                raise config_module.ConfigError("academy import KLASÖR gerekli")
+            result = training.import_dir(config_module.Path(args.path))
+            out = {"added_items": result["added_items"], "added_questions": result["added_questions"],
+                   "packs": {p["pack"]: {"added": p["added"], "skipped": p["skipped"]} for p in result["packs"]}}
+        elif args.action == "status":
+            out = training.status() | {"packs_detail": [
+                {"id": p["id"], "agent": p["agent"], "status": p["status"], "items": p["item_count"],
+                 "pending": p["new_items"], "conflicts": p["conflicts"]} for p in training.packs()]}
+        elif args.action == "approve":
+            ids = args.pack or [p["id"] for p in training.packs() if p["status"] == "pending"]
+            out = training.approve(ids)
+        elif args.action == "reject":
+            out = training.reject(args.pack)
+        elif args.action == "rollback":
+            out = training.rollback(args.pack or None)
+        else:
+            raise config_module.ConfigError(args.action)
+    finally:
+        core.memory.close()
+    print(json.dumps(out, default=str))  # ASCII: Windows kod sayfasından bağımsız
+    return 0
+
+
 def main(argv=None) -> int:
     # Windows'ta yönlendirilmiş çıktı ANSI kod sayfası kullanır; Türkçe karakter yazılamazsa çökme yerine kaçış yazılır.
     for stream in (sys.stdout, sys.stderr):
@@ -218,6 +250,11 @@ def main(argv=None) -> int:
     remote.add_argument("--session-hours", type=int, default=12)
     remote.add_argument("--keep-password", action="store_true")
     remote.set_defaults(func=cmd_remote)
+    academy = sub.add_parser("academy", help="Akademi V2 eğitim paketleri")
+    academy.add_argument("action", choices=["import", "status", "approve", "reject", "rollback"])
+    academy.add_argument("path", nargs="?", default="")
+    academy.add_argument("--pack", action="append", default=[])
+    academy.set_defaults(func=cmd_academy)
     args = parser.parse_args(argv)
     try:
         return args.func(args) or 0

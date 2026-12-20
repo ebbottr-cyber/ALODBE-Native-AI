@@ -485,8 +485,89 @@ $("pref-form").addEventListener("submit", (e) => { e.preventDefault(); run(e.sub
   await api("/api/preferences", "POST", { key: $("pref-key").value, value: $("pref-value").value });
   toast("Tercih kaydedildi"); loaders.memory(); }); });
 
+// -- akademi v2: eğitim onay merkezi ve seviye sınavları --------------------------------
+const PACK_TR = { pending: "Onay bekliyor", approved: "Onaylandı", rejected: "Reddedildi", rolled_back: "Geri alındı" };
+const RUN_TR = { queued: "Sırada", running: "Çalışıyor", done: "Bitti", failed: "Başarısız", cancelled: "İptal" };
+const KIND_TR = { fact: "bilgi", qa: "soru-cevap", scenario: "senaryo", error: "hata", decision: "karar" };
+const agentName = (id) => (id === "ortak" ? "Ortak eğitim" : name(id));
+const pct = (v) => (v === null || v === undefined ? "—" : `%${Math.round(v * 100)}`);
+
+async function loadTraining() {
+  const [st, packs, exams, plans] = await Promise.all([api("/api/academy/v2/status"), api("/api/academy/v2/packs"),
+    api("/api/academy/v2/exams"), api("/api/academy/v2/retraining")]);
+  $("training-status").textContent = `Paketler: ${Object.entries(st.packs).map(([k, n]) => `${PACK_TR[k] || k}: ${n}`).join(" · ") || "yok"}` +
+    ` · Sınav sorusu: ${st.questions} · Açık tekrar planı: ${st.open_retraining} · Öğrenme: ${st.fine_tuning}`;
+  table("training-packs", ["", "Ajan", "Konu", "Yeni kayıt", "Türler", "Kaynaklar", "Çelişki", "Sınav", "Durum", ""], packs.map((p) => [
+    p.new_items ? el("input", { type: "checkbox", class: "pack-check", value: p.id, "aria-label": p.id }) : "",
+    p.agent_name, p.title, String(p.new_items),
+    Object.entries(p.by_kind).filter(([, n]) => n).map(([k, n]) => `${KIND_TR[k]} ${n}`).join(" · "),
+    el("details", {}, el("summary", {}, `${p.sources.length} kaynak`), el("ul", {}, p.sources.map((s) => el("li", {}, s)))),
+    String(p.conflicts),
+    p.exam ? `Seviye ${p.exam.reached_level}/5` : "—",
+    PACK_TR[p.status] || p.status,
+    act("İncele", () => openPack(p))]));
+  const chosen = $("exam-agent").value;
+  employeeOptions($("exam-agent"));
+  $("exam-agent").prepend(el("option", { value: "ortak" }, "Ortak eğitim (EMRE cevaplar)"));
+  $("exam-agent").value = chosen || "ortak";
+  table("exam-summary", ["Ajan", "Ulaşılan seviye", "S1", "S2", "S3", "S4", "S5"], exams.summary.map((s) => [s.name, `${s.reached_level}/5`,
+    ...[1, 2, 3, 4, 5].map((lv) => { const l = s.levels[lv]; return l.score === null ? `${l.questions} soru · yapılmadı` : `${pct(l.score)} ${l.passed ? "✓ geçti" : "✗ kaldı"}`; })]));
+  table("exam-runs", ["#", "Ajan", "Seviye", "Durum", "Cevaplanan", "Doğru", "Puan", "Sonuç", "Bitiş", ""], exams.runs.map((r) => [r.id, agentName(r.agent), r.level,
+    RUN_TR[r.status] || r.status, `${r.answered}/${r.total}`, r.correct, r.status === "done" ? pct(r.score) : "—",
+    r.status === "done" ? (r.passed ? "Geçti" : "Kaldı") : (r.error || "—"), fmtTime(r.finished_at),
+    ["queued", "running"].includes(r.status) ? act("İptal", async () => { await api(`/api/academy/v2/exams/${r.id}/cancel`, "POST"); loadTraining(); })
+      : act("Cevaplar", () => openRun(r.id))]));
+  table("retraining", ["Ajan", "Seviye", "Konu", "Kalınan soru", "İlgili eğitim kaydı", "Oluşturma"], plans.map((p) => [agentName(p.agent), p.level, p.topic,
+    p.items.sorular.length, p.items.egitim_kayitlari.length, fmtTime(p.created_at)]));
+}
+
+async function openPack(p) {
+  const items = await api(`/api/academy/v2/packs/${encodeURIComponent(p.id)}/items`);
+  $("training-items").classList.remove("hidden");
+  $("training-items-title").textContent = `${p.agent_name} · ${p.title} (${items.length} kayıt)`;
+  table("training-item-list", ["Seviye", "Tür", "Konu", "İçerik", "Kaynak · doğrulama", "Çelişki", "Durum", ""], items.map((i) => [i.level, KIND_TR[i.kind], i.topic,
+    i.content, `${i.source} · ${i.verification}`, i.conflict || "—", PACK_TR[i.status] || i.status,
+    i.status === "pending" ? act("Reddet", async () => { await api(`/api/academy/v2/items/${encodeURIComponent(i.id)}/reject`, "POST"); await loadTraining(); openPack(p); }) : ""]));
+  $("training-items").scrollIntoView({ behavior: "smooth" });
+}
+
+async function openRun(id) {
+  const r = await api(`/api/academy/v2/exams/${id}`);
+  $("exam-detail").classList.remove("hidden");
+  $("exam-detail-title").textContent = `Sınav #${r.id} · ${agentName(r.agent)} · seviye ${r.level} · ${r.status === "done" ? pct(r.score) : RUN_TR[r.status]}`;
+  table("exam-answers", ["Konu", "Soru", "Cevap", "Eşleşme", "Sonuç"], r.answers.map((a) => [a.topic, a.question, a.answer,
+    `${a.hits}/${JSON.parse(a.keywords).length} (gereken ${a.min_hits})`, a.correct ? "Doğru" : "Yanlış"]));
+}
+
+const selectedPacks = () => [...document.querySelectorAll(".pack-check:checked")].map((c) => c.value);
+$("training-all").addEventListener("click", () => document.querySelectorAll(".pack-check").forEach((c) => { c.checked = true; }));
+$("training-approve").addEventListener("click", (e) => run(e.target, async () => {
+  const packs = selectedPacks();
+  if (!packs.length) throw new Error("Önce paket seçin");
+  if (!confirm(`${packs.length} paketteki onay bekleyen kayıtlar ilgili ajanların etkin hafızasına yazılacak. Onaylıyor musunuz?`)) return;
+  const r = await api("/api/academy/v2/approve", "POST", { packs });
+  toast(`Onaylandı: ${r.facts_written} kayıt hafızaya yazıldı`); loadTraining();
+}));
+$("training-reject").addEventListener("click", (e) => run(e.target, async () => {
+  const packs = selectedPacks();
+  if (!packs.length) throw new Error("Önce paket seçin");
+  if (!confirm(`${packs.length} paketteki onay bekleyen kayıtlar reddedilecek. Emin misiniz?`)) return;
+  await api("/api/academy/v2/reject", "POST", { packs }); toast("Reddedildi"); loadTraining();
+}));
+$("training-items-close").addEventListener("click", () => $("training-items").classList.add("hidden"));
+$("exam-form").addEventListener("submit", (e) => { e.preventDefault(); run(e.submitter, async () => {
+  const level = $("exam-level").value ? Number($("exam-level").value) : null;
+  const runs = await api("/api/academy/v2/exams", "POST", { agent: $("exam-agent").value, level });
+  toast(`${runs.length} sınav sıraya alındı`); loadTraining();
+}); });
+$("weekly-btn").addEventListener("click", (e) => run(e.target, async () => {
+  const r = await api("/api/academy/v2/weekly-report", "POST");
+  $("weekly-report").textContent = r.content; $("weekly-report").classList.remove("hidden");
+}));
+
 // -- akademi ------------------------------------------------------------------------
 loaders.academy = async () => {
+  loadTraining().catch((err) => toast(err.message, true));
   const a = await api("/api/academy");
   table("research", ["#", "Konu", "Kaynak", "Güvenilirlik", "Uzman", "Durum", ""], a.research.map((r) => [r.id, r.topic, r.source,
     r.reliability != null ? `${Math.round(r.reliability * 100)}%` : "—", name(r.employee), r.status,

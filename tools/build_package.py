@@ -19,7 +19,7 @@ sys.path.insert(0, str(ROOT))
 from alodbe import VERSION  # noqa: E402
 
 NAME = f"ALODBE-Native-AI-V{VERSION}"
-INCLUDE = ["alodbe", "tests", "config", "scripts", "tools", "install.ps1", "update.ps1", "remote-access.ps1", "start.ps1", "stop.ps1", "uninstall.ps1",
+INCLUDE = ["alodbe", "tests", "config", "scripts", "tools", "academy_src", "install.ps1", "update.ps1", "remote-access.ps1", "start.ps1", "stop.ps1", "uninstall.ps1",
            "backup.ps1", "diagnose.ps1", "requirements.txt", "requirements.lock", "README.md", "CHANGELOG.md",
            "SECURITY.md", "TEST_REPORT.md", "LICENSE-NOTICES.md", ".gitignore"]
 SKIP_SUFFIX = {".pyc", ".gguf", ".part"}
