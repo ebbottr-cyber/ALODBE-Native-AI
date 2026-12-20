@@ -4,7 +4,10 @@ from __future__ import annotations
 import ast
 import contextvars
 import datetime as dt
+import ipaddress
 import operator
+import socket
+import urllib.parse
 import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
@@ -118,12 +121,43 @@ class Workspace:
         return f"Silindi: {path.relative_to(self.root)}"
 
 
-def fetch_url(args: dict) -> str:
-    url = str(args.get("url", ""))
-    if not url.startswith(("http://", "https://")):
+BLOCKED_PORTS = {3000, 8765}  # ALODBEBTC/BEALOD/ETRE paneli ve ALODBE'nin kendisi
+
+
+def check_public_url(url: str) -> str:
+    """Kural 12: yalnızca internetteki genel adresler. Yerel ağ, localhost, 3000 portu ve diğer
+    servisler engellenir (yönlendirmeler de aynı denetimden geçer)."""
+    parts = urllib.parse.urlsplit(url)
+    if parts.scheme not in ("http", "https") or not parts.hostname:
         raise ToolError("Yalnızca http/https adresleri")
-    request = urllib.request.Request(url, headers={"User-Agent": "ALODBE-Native-AI/1.0"})
-    with urllib.request.urlopen(request, timeout=20) as resp:
+    port = parts.port or (443 if parts.scheme == "https" else 80)
+    if port in BLOCKED_PORTS:
+        raise ToolError(f"{port} portuna erişim güvenlik kuralıyla yasak")
+    host = parts.hostname.lower()
+    if host == "localhost" or host.endswith((".localhost", ".local", ".internal", ".lan")):
+        raise ToolError("Yerel adreslere erişim yasak")
+    try:
+        infos = socket.getaddrinfo(host, port, proto=socket.IPPROTO_TCP)
+    except OSError as exc:
+        raise ToolError(f"Adres çözümlenemedi: {exc}") from exc
+    for info in infos:
+        ip = ipaddress.ip_address(info[4][0].split("%")[0])
+        if not ip.is_global or ip.is_multicast:
+            raise ToolError("Yerel/özel ağ adreslerine erişim yasak")
+    return url
+
+
+class _SafeRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        check_public_url(newurl)
+        return super().redirect_request(req, fp, code, msg, headers, newurl)
+
+
+def fetch_url(args: dict) -> str:
+    url = check_public_url(str(args.get("url", "")))
+    request = urllib.request.Request(url, headers={"User-Agent": "ALODBE-Native-AI/1.1"})
+    opener = urllib.request.build_opener(_SafeRedirect)
+    with opener.open(request, timeout=20) as resp:
         return resp.read(MAX_FILE_BYTES).decode("utf-8", "replace")
 
 

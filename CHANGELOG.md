@@ -1,5 +1,39 @@
 # Değişiklik günlüğü
 
+## V1.1.0 — 2026-12-20
+
+### Eklenenler
+- **3D AI Ofis (Three.js r187, pakete dahil):** cam bölmeli genel müdür, yardımcı, 8 uzman masası, toplantı, akademi,
+  sunucu ve dinlenme alanları; canlı görev/sunucu ekranları; gündüz/gece; döndürme/yakınlaştırma; dokunmatik;
+  düşük/orta/yüksek kalite; WebGL yoksa 2D yedek görünüm.
+- **10 özgün küre robot karakter** (EMRE, BERFİN, SEVİL, BERNA, ARIN, SİNEM, ORHAN, ETHEM, EFE, ORHAN Y): rol istemi,
+  yüz ifadeleri, ses profili, uzman hafızası. Animasyonlar backend `agent_state` durumlarına bağlıdır; karaktere tıklayınca özel sohbet açılır.
+- **Hiyerarşik görevler:** EMRE planlar ve atar, uzmanlar yürütür, BERFİN raporlar; öncelik, zamanlama, tekrar,
+  duraklat/devam/iptal/yeniden dene, onay sonrası devam, %85 RAM koruması.
+- **Toplantılar:** yalnızca EMRE/BERFİN düzenler; katılımcı görüşleri ve BERFİN kararı kaydedilir.
+- **Hafıza şema v2:** türler (bilgi/yöntem/deneyim/görev/kısa süreli), kapsamlar (ortak/uzman/özel) ve backend yetki
+  denetimi, güven puanı, çelişki tespiti ve çözümü, sürümlü düzeltme geçmişi.
+- **Hatadan öğrenme:** Düzelt düğmesi ile hata kaydı, tekrar önleme, önlendi/tekrar sayaçları, uzman performansı.
+- **Akademi:** Vikipedi araştırması (onaylı, güvenilirlik puanlı, doğrulanana kadar beklemede), doküman öğrenme,
+  uzman öğrenme programları, öz-gelişim önerisi (taslak beceri → test → kullanıcı onayı → geri alınabilir).
+- **Sesli asistan (kısmi):** karakter ses profilleri ile sesli cevap; "ALODBE" uyandırma kelimesi; sesli komut varsayılan kapalı ve onaylı.
+- **15 panel ekranı**, tamamı gerçek API verisiyle.
+- **update.ps1:** yedek, SQLite bütünlük ve veri kaybı denetimi, şema göçü, testler, sağlık denetimi, otomatik geri dönüş.
+- `tools/db_check.py` (salt okunur DB denetimi), `migrate` ve `upgrade-config` komutları.
+
+### Değişenler
+- RAM bütçesi 12 GB → **10 GB** (yükseltmede yapılandırma yalnızca sıkılaştırılır).
+- Güvenlik kuralları 10 → 12 (içerik veri olarak; trading ve 3000 portu dahil başka servislere erişim yok).
+- `fetch_url`: yerel/özel ağ adresleri, 3000 ve 8765 portları ve yönlendirmeyle bunlara gidiş engellenir.
+- Dinamik iş parçacığı sayısı ve `cache_prompt`.
+
+### Düzeltilenler
+- `start.ps1`, `stop.ps1`, `backup.ps1`, `uninstall.ps1`: `$PSScriptRoot` boşken veya paket klasöründen
+  çalıştırıldığında yanlış `InstallDir` hatası; kurulum klasörü artık `install.json` ile doğrulanarak bulunur.
+
+### Henüz yok (planned)
+- Çevrimdışı konuşma tanıma (whisper.cpp), gerçek model eğitimi (fine-tuning), "Öğreniyor" durumunu tetikleyen arka plan işi.
+
 ## V1.0.001 — 2026-12-20 (ilk sürüm)
 
 ### Eklenenler

@@ -46,6 +46,23 @@ function Get-InstallInfo([string]$Root) {
     return $info
 }
 
+# Kurulum klasörünü bulur (V1.1.0 InstallDir düzeltmesi). Sıra: -InstallDir, betiğin klasörü,
+# ALODBE_ROOT ortam değişkeni, C:\ALODBE-Native-AI. Yalnızca install.json'u ALODBE'ye ait klasör kabul edilir.
+# Betik paket klasöründen, kopyalanmış bir yerden veya $PSScriptRoot boşken çalıştırılsa da doğru kurulum bulunur.
+function Resolve-InstallRoot([string]$Explicit, [string]$ScriptDir) {
+    if ($Explicit) {
+        $root = [IO.Path]::GetFullPath($Explicit).TrimEnd('\')
+        if (-not (Get-InstallInfo $root)) { Fail "$root içinde ALODBE kurulumu bulunamadı (install.json yok)." }
+        return $root
+    }
+    $candidates = @($ScriptDir, $env:ALODBE_ROOT, 'C:\ALODBE-Native-AI') | Where-Object { $_ }
+    foreach ($candidate in $candidates) {
+        $root = [IO.Path]::GetFullPath($candidate).TrimEnd('\')
+        if (Get-InstallInfo $root) { return $root }
+    }
+    Fail ("ALODBE kurulumu bulunamadı. Denenen: " + ($candidates -join ', ') + '. -InstallDir ile klasörü verin.')
+}
+
 function Get-OurTask([string]$Root) {
     $task = Get-ScheduledTask -TaskName $script:TaskName -ErrorAction SilentlyContinue
     if (-not $task) { return $null }

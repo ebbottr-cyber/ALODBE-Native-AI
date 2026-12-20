@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    ALODBE-Native-AI V1.0.001 kurulumu (Windows Server 2022, Python 3.12, yalnızca CPU).
+    ALODBE-Native-AI V1.1.0 kurulumu (Windows Server 2022, Python 3.12, yalnızca CPU).
 
 .DESCRIPTION
     Tek komutla kurulum:
@@ -47,7 +47,7 @@ $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version 2.0
 . (Join-Path $PSScriptRoot 'scripts\common.ps1')
 
-$Version = '1.0.001'
+$Version = '1.1.0'
 $Port = 8765
 $LlamaTag = 'b13527'
 $Package = $PSScriptRoot
@@ -145,13 +145,13 @@ try {
         Rename-Item -LiteralPath $venv -NewName (Split-Path $prevVenv -Leaf)
     }
     New-Item -ItemType Directory -Path $app | Out-Null
-    foreach ($item in @('alodbe', 'tests', 'config', 'README.md', 'CHANGELOG.md', 'SECURITY.md', 'TEST_REPORT.md',
+    foreach ($item in @('alodbe', 'tests', 'config', 'tools', 'README.md', 'CHANGELOG.md', 'SECURITY.md', 'TEST_REPORT.md',
                         'requirements.txt', 'requirements.lock', 'LICENSE-NOTICES.md')) {
         $src = Join-Path $Package $item
         if (Test-Path -LiteralPath $src) { Copy-Item -LiteralPath $src -Destination $app -Recurse -Force }
     }
     Get-ChildItem -LiteralPath $app -Recurse -Directory -Filter '__pycache__' | Remove-Item -Recurse -Force
-    foreach ($script in @('start.ps1', 'stop.ps1', 'uninstall.ps1', 'backup.ps1', 'diagnose.ps1')) {
+    foreach ($script in @('start.ps1', 'stop.ps1', 'uninstall.ps1', 'backup.ps1', 'diagnose.ps1', 'update.ps1')) {
         Copy-Item -LiteralPath (Join-Path $Package $script) -Destination $Root -Force
     }
     New-Item -ItemType Directory -Force -Path (Join-Path $Root 'scripts') | Out-Null
@@ -173,6 +173,11 @@ try {
                         '-r', (Join-Path $Package 'requirements.lock')) -LogFile $installLog
     Invoke-Native $py @('-m', 'compileall', '-q', (Join-Path $app 'alodbe')) -LogFile $installLog
     Write-Ok 'Bağımlılıklar kuruldu'
+    if ($upgrade) {
+        # Eski yapılandırma yeni sınırlara getirilir (ör. RAM bütçesi en fazla 10 GB); yalnızca sıkılaştırır.
+        Invoke-Native $py @('-m', 'alodbe', '--root', $Root, 'upgrade-config') -LogFile $installLog -WorkingDirectory $app
+        Write-Ok 'Yapılandırma yeni sürüme uyarlandı'
+    }
 
     # -- 4. llama.cpp --------------------------------------------------------------------------
     $llamaDir = Join-Path $Root 'runtime\llama'
@@ -338,7 +343,7 @@ Write-Host ''
 Write-Host 'KURULUM TAMAMLANDI' -ForegroundColor Green
 Write-Host "  Panel      : http://127.0.0.1:$Port  (yalnızca bu sunucudan; uzaktan erişim için RDP kullanın)"
 Write-Host "  Klasör     : $Root"
-Write-Host "  Yönetim    : $Root\start.ps1 | stop.ps1 | backup.ps1 | diagnose.ps1 | uninstall.ps1"
-Write-Host '  Sonraki adım: Panelde Modeller sekmesinden lisansını onaylayarak bir model indirin (ör. Qwen3 4B).'
+Write-Host "  Yönetim    : $Root\start.ps1 | stop.ps1 | backup.ps1 | diagnose.ps1 | update.ps1 | uninstall.ps1"
+Write-Host '  Ana sayfa  : 3D AI Ofis (10 karakter). Model yoksa Modeller ekranından lisans onayıyla indirin (ör. Qwen3 4B).'
 Write-Host ''
 exit 0

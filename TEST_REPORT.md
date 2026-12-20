@@ -1,62 +1,124 @@
-# Test raporu — ALODBE-Native-AI V1.0.001
+# Test raporu — ALODBE-Native-AI V1.1.0
 
-Tarih: 2026-12-20. Bu rapordaki sonuçlar gerçekten çalıştırılmış testlerdir. Çalıştırılamayanlar **NOT_RUN** olarak işaretlidir.
+Tarih: 2026-12-20. Bu rapordaki sonuçlar gerçekten çalıştırılmış testlerin sonuçlarıdır.
+Çalıştırılamayan testler **NOT_RUN** olarak işaretlidir.
 
 ## Test ortamı (paket hazırlama ortamı)
 
 | Öğe | Değer |
 |---|---|
-| İşletim sistemi | Linux x86_64 (glibc 2.39) — **Windows değil** |
+| İşletim sistemi | Linux x86_64. **Windows değil.** |
 | Python | 3.12.3, SQLite 3.45.1 |
-| Bağımlılıklar | `requirements.lock` hash doğrulamalı kurulum (fastapi 0.168.3, uvicorn 0.58.0, psutil 7.2.2, pydantic 2.14.4) |
-| llama.cpp | `b13527` etiketinden kaynaktan derlenmiş Linux `llama-server` (CPU) |
-| Model | Testler için üretilmiş **rastgele ağırlıklı** küçük GGUF (llama mimarisi, 2 katman, 0.45 MB). Gerçek dil modeli değildir |
+| llama.cpp | Kaynaktan derlenmiş Linux `llama-server` (CPU) |
+| Model | Test için üretilmiş **rastgele ağırlıklı** küçük GGUF. Gerçek bir dil modeli değildir. |
+| Tarayıcı | Chromium (Playwright), WebGL SwiftShader ile |
+| PowerShell | pwsh 7.4.6 (Linux; yalnızca ayrıştırma ve işlev testleri) |
 
-## Otomatik testler
+## Otomatik birim ve entegrasyon testleri
 
 Komut: `python -m unittest discover -s tests -t . -v`
-(gerçek motor testi için `ALODBE_TEST_LLAMA_SERVER` ve `ALODBE_TEST_GGUF` verildi).
-Sonuç: **81 test çalıştı — 80 PASS, 0 FAIL, 1 NOT_RUN (Windows'a özgü)**.
-Aynı sonuç, oluşturulan zip paketinin çıkarılmış kopyasında, temiz bir venv ile de alındı.
 
-| Dosya | Test sayısı | Sonuç | Kapsam |
-|---|---|---|---|
-| `test_config.py` | 8 | PASS | Varsayılanlar (8765, 4096, 12 GB, %85, internet/otonom kapalı), 8192 kabul / 64K ret, 12 GB ve %85 üst sınırları, uzak adres ret, bilinmeyen anahtar ret |
-| `test_memory.py` | 6 | PASS | Yeniden açılışta kalıcılık, kaynak zorunluluğu, Türkçe FTS arama, pasifleştirme, yabancı veritabanı reddi, yedek kopya |
-| `test_guardian.py` | 16 | 15 PASS, 1 NOT_RUN | Politika (DENY/APPROVAL), internet kapalıyken ağ reddi, kural özeti uyuşmazlığında başlamama, tek kullanımlık onay, %85 ve 12 GB engeli (psutil taklidiyle), model yükleme tahmini, tek çıkarım kilidi, gerçek bellek ölçümü, Job Object yapı boyutu (144 bayt) |
-| `test_agent.py` | 19 | PASS | Araç çağrısı ayrıştırma, plan, güvenli hesap (kod çalıştırma ve aşırı büyük üs reddi), çalışma alanı kaçış engeli, modelsiz dürüst cevap, komutlar, tercih öğrenme, hafıza getirme, araç döngüsü, silme/üzerine yazma onayı, ağ reddi/onayı, plan görevi, onayda duran görev, ofis rolü |
-| `test_academy.py` | 16 | PASS | Bilgi hattı aşamaları, web kaynağı doğrulaması, geri bildirim → ders, beceri yaşam döngüsü ve geri alma, başarısız izole test, model taslağının yalnızca taslak kalması, günlük rapor, zaman sıralı veri seti + holdout, yedek içeriği ve budama, zamanlayıcı, düşünme metni ayıklama, Türkçe puanı, 8 çalışan |
-| `test_engine.py` | 5 | PASS | Sahte sunucuyla süreç yaşam döngüsü ve bayraklar; çöken sunucu hatası; yol kaçışı reddi; **gerçek llama-server + GGUF ile yükleme, çıkarım, bellek bütçesi ve boşaltma** |
-| `test_web.py` | 11 | PASS | Gerçek uvicorn sunucusu: Health API, güvenlik başlıkları, yabancı Host reddi, X-ALODBE/Origin zorunluluğu, belge uç noktalarının kapalı olması, panel ve statik dosyalar, sohbet/geri bildirim/hafıza akışı, lisanssız indirme reddi, onay uç noktaları, planlanan modüllerin "planned" görünmesi |
+Gerçek motor testi için `ALODBE_TEST_LLAMA_SERVER` ve `ALODBE_TEST_GGUF` ortam değişkenleri verildi.
 
-## Elle yapılan uçtan uca denetimler (Linux)
+**Sonuç: 109 test çalıştı. 108 PASS, 0 FAIL, 1 NOT_RUN** (NOT_RUN olan test Windows Job Object testidir).
+
+| Dosya | Test sayısı | Kapsam |
+|---|---|---|
+| `test_config.py` | 9 | Varsayılanlar (8765 portu, 10 GB, %85). 10 GB üst sınırı. Uzak adres reddi. |
+| `test_memory.py` | 6 | Kalıcılık, kaynak zorunluluğu, FTS arama, pasifleştirme, yedek. |
+| `test_guardian.py` | 16 (1 NOT_RUN) | Politika, onaylar, %85 ve 10 GB engelleri, tek çıkarım kilidi, kural özeti. |
+| `test_agent.py` | 19 | Araçlar, plan, onay, ağ reddi, ofis rolü. |
+| `test_academy.py` | 16 | Bilgi hattı, beceri yaşam döngüsü ve geri alma, günlük rapor, veri seti ve holdout. |
+| `test_engine.py` | 5 | **Gerçek llama-server ve GGUF** ile yükleme, çıkarım, bütçe ve boşaltma. |
+| `test_web.py` | 14 | Gerçek uvicorn: güvenlik başlıkları, Host, X-ALODBE ve Origin denetimleri. V1.1 uç noktaları ve 3D ofis statik dosyaları. |
+| `test_v11.py` | 24 | Ayrıntılar aşağıda. |
+
+`test_v11.py` kapsamı:
+
+- **Kalıcı hafıza:** Gerçek bir V1.0.001 veritabanı şema 2'ye taşınır ve hiçbir veri kaybolmaz.
+- **Hafıza yetkisi:** Ortak, uzman ve özel kapsamlar denetlenir.
+- **Hafıza işlemleri:** Çelişki bulunur ve çözülür. Düzeltme geçmişi tutulur.
+- **Hatadan öğrenme:** Düzeltme kaydı, tekrar önleme sayaçları ve performans istatistiği.
+- **Görev paylaşımı:** EMRE planlar ve görevi uzmanlara dağıtır (BERNA, ARIN). Ardından BERFİN rapor yazar.
+- **Görev yönetimi:** Öncelik, zamanlama, duraklatma, iptal ve yeniden deneme. %85 RAM bekletmesi. Onaydan sonra devam.
+- **Toplantılar:** Yetki denetimi ve karar kaydı.
+- **Durum ve akademi:** Animasyon durumları ve dinlenme kuralı. Akademi dokümanları ve programları.
+- **Güncelleme yolu:** V1.0.001 yapılandırması ve veritabanı üzerinde sırasıyla şunlar çalışır: `db_check`, `upgrade-config` (12 → 10 GB), `migrate` ve `db_check --compare`. Sonuç: sorun yok. Bir kayıt silindiğinde karşılaştırma **hata verir** (çıkış kodu 1).
+- **Ağ güvenliği:** Şu adreslere `fetch_url` ile erişim engellenir: 127.0.0.1:3000, localhost:8765, 10.x, 192.168.x, ::1, 169.254.169.254, 0.0.0.0, file:// ve herhangi bir sunucunun 3000 portu.
+
+## 3D ofis tarayıcı testi (Playwright, gerçek backend)
+
+Test sunucusu gerçek Core ve gerçek web uygulamasıyla çalıştı. Yalnızca modelin cevabı betikli bir fonksiyondan geldi; böylece durum geçişleri gözlemlenebildi.
+
+Komutlar:
+- `python -m tests.e2e.serve_fake 8799`
+- `node tests/e2e/office_e2e.js`
+
+**Sonuç: 33 PASS, 0 FAIL.** Sunucu günlüğünde hata (Traceback) sayısı 0.
+
+Doğrulanan davranışlar:
+
+- **3D görüntü:** WebGL ile 3D ofis açılır. 10 karakter çipi görünür. Tuval boş değildir (renk örneklemesiyle doğrulandı).
+- **Etkileşim:** 3D karaktere tıklamak (raycast) özel sohbeti açar.
+- **Durum animasyonları:** Konuşuyor → Hazır geçişi. Görev verildiğinde EMRE "Düşünüyor", BERNA ve ARIN "Çalışıyor" olur. Bitişte "Kutluyor" görülür.
+- **Diğer ekranlar:** Görev paylaşımı (berna, arin). Toplantıda karakterler toplantı salonuna gider.
+- **Ayarlar:** Gece modu ve yüksek kalite.
+- **Arayüz:** 14 ekran sorunsuz açılır. Çalışan kartları görünür.
+- **Mobil:** Varsayılan kalite düşüktür.
+- **2D yedek görünüm:** WebGL kapalıyken 2D görünüm açılır ve tıklama ile sohbet çalışır.
+- **Konsol:** JavaScript hatası yok.
+
+## PowerShell denetimleri
 
 | Denetim | Sonuç |
 |---|---|
-| `python -m alodbe --root <test> serve` + `/api/health` | PASS — `status: ok`, DB `ok` |
-| Panelden model yükleme (gerçek llama-server, rastgele GGUF) ve sohbet | PASS — llama-server `--load-mode none --no-webui --reasoning off --jinja -c 4096` ile başladı, cevap döndü (rastgele ağırlık olduğundan anlamsız metin; beklenen) |
-| SIGTERM ile kapatma → llama-server alt sürecinin sonlanması | PASS (ilk denemede alt süreç açık kalıyordu; uvicorn kapanış sırası düzeltildi ve yeniden doğrulandı) |
-| Panel (Chromium/Playwright) tüm sekmeler | PASS — 8 sekme açıldı, JavaScript hatası 0 |
-| `doctor`, `rules-digest` komutları | PASS |
-| Paket `SHA256SUMS.txt` doğrulama döngüsü (PowerShell 7, Linux) | PASS — 75 dosya |
-| Tüm `.ps1` dosyalarının PowerShell ayrıştırıcısı ile sözdizimi denetimi | PASS — 7 dosya |
-| Windows tekerlekleriyle çevrimdışı kurulum çözümlemesi (`pip --dry-run --platform win_amd64 --no-index --require-hashes`) | PASS — 15 paket |
+| Tüm `.ps1` dosyalarının (8 dosya, `update.ps1` dahil) ayrıştırıcı ile sözdizimi denetimi | PASS |
+| `Resolve-InstallRoot` (InstallDir düzeltmesi): açık yol, betik klasörü, `ALODBE_ROOT`, varsayılan yol ve yabancı klasör reddi | PASS (pwsh 7, Linux) |
+| Paket `SHA256SUMS.txt` doğrulama döngüsü | PASS (paketleme bölümüne bakın) |
+
+## Paketleme denetimleri
+
+Paket ayrı bir boş klasöre açıldı ve aşağıdaki denetimler yapıldı.
+
+| Denetim | Sonuç |
+|---|---|
+| `SHA256SUMS.txt` (PowerShell `Get-FileHash`) | PASS. 87 dosya denetlendi, 0 uyuşmazlık. |
+| Açılmış paketin testleri, temiz venv ve `python -I` ile | PASS. 109 test çalıştı, 2 NOT_RUN. NOT_RUN olanlar: Windows Job Object testi ve gerçek motor testi (bu çalıştırmada model yolu verilmedi). |
+| Windows tekerlekleriyle çevrimdışı kurulum çözümlemesi | PASS. 15 paket çözümlendi. Kullanılan seçenekler: `--platform win_amd64 --no-index --require-hashes`. |
 
 ## NOT_RUN (çalıştırılamadı)
 
 | Öğe | Neden | Sunucuda nasıl doğrulanır |
 |---|---|---|
-| `install.ps1`, `start.ps1`, `stop.ps1`, `uninstall.ps1`, `backup.ps1`, `diagnose.ps1` gerçek Windows çalıştırması | Hazırlama ortamında Windows yok; yalnızca sözdizimi denetlendi | `install.ps1` çalıştırın; çıktı ve `data\logs\install-*.log` |
-| Windows Job Object bellek sınırının uygulanması (`test_memory_limit_enforced_on_windows`) | Yalnızca Windows'ta çalışır | `install.ps1` testleri Windows'ta otomatik çalıştırır; sağlıkta `job_object: true` görülmeli |
-| 12 GB bütçenin gerçek model altında Windows'ta ölçülmesi | Windows ve gerçek model yok | Model yükledikten sonra Guardian sekmesi / `diagnose.ps1` |
-| llama.cpp Windows paketinin GitHub'dan indirilmesi ve SHA256 doğrulaması | Hazırlama ortamından GitHub sürüm API'sine erişim engelli | `install.ps1` adım 4 |
-| Katalogdaki model URL'lerinin (Hugging Face) erişilebilirliği ve indirme | Hazırlama ortamından huggingface.co erişimi engelli | Panel → Modeller → İndir |
-| Gerçek bir 1.5B–4B modelle **Türkçe kalite ölçümü** | Gerçek model indirilemedi | Panel → Modeller → Türkçe kalite ölçümü |
-| Gerçek modelle düşünme metni sızıntısı denetimi | Gerçek model yok (ayıklama işlevi birim testlerle doğrulandı) | Kalite ölçümündeki "Düşünme sızıntısı" sütunu |
-| Uzun süreli kararlılık (boşta boşaltma 30 dk, günlük yedek saati) | Zaman gerektirir; mantık birim testleriyle doğrulandı | Birkaç gün çalıştırıp `diagnose.ps1` |
+| `update.ps1` ve `install.ps1`'in gerçek Windows çalıştırması, otomatik geri dönüş | Windows yok. Python adımları (db_check, upgrade-config, migrate, compare) Linux'ta test edildi. | `update.ps1` çıktısı ve `data\logs\update-*.log` |
+| `start.ps1` / `stop.ps1` Windows çalıştırması | Windows yok. Kök bulma mantığı pwsh ile test edildi. | `C:\ALODBE-Native-AI\start.ps1` |
+| Windows Job Object 10 GB sınırı | Yalnızca Windows'ta çalışır. | `update.ps1`, testleri ve `/api/guardian` denetimini otomatik çalıştırır. |
+| Qwen3-4B ile gerçek davranış: plan kalitesi, Türkçe, görev atama doğruluğu | Hazırlama ortamında gerçek model yok. | Panel → Görevler'de bir görev verin. |
+| Gerçek mikrofon, SAPI Türkçe sesleri, "ALODBE" uyandırma kelimesi | Ses donanımı ve Windows yok. | Panel → Sesli asistan |
+| Vikipedi araştırması (gerçek internet) | Hazırlama ağında engelli. Uç nokta ve ret yolu test edildi. | `[network] internet = true`, ardından Akademi |
+| Gerçek GPU'suz Windows tarayıcısında 3D performansı | Ortam yok. SwiftShader ile çalıştı. | Kalite: düşük/orta |
 
-## Bilinen sınırlamalar
+## Tamamlanan ve eksik özellikler
 
-- Türkçe kalite ölçümü basit ve açıklanabilir bir göstergedir (dil oranı + beklenen kelime + sızıntı); insan değerlendirmesinin yerini tutmaz.
-- Tercih öğrenme yalnızca açık ifadelerden yapılır ("Benim adım …", "kısa cevap ver", "bana … diye hitap et").
-- Model ağırlığı eğitimi bu sürümde yoktur; Model Lab yalnızca doğrulanmış veri seti hazırlar.
+**Tamamlanan (test edildi):**
+- 3D ofis ve 2D yedek görünüm
+- 10 karakter ve durum animasyonları
+- Özel sohbet
+- Hiyerarşik görevler
+- Toplantılar
+- Hafıza v2 (yetki, çelişki, geçmiş)
+- Hatadan öğrenme
+- Akademi (doküman, programlar, öz-gelişim önerisi ve onay)
+- 15 ekran
+- 10 GB ve %85 sınırları
+- Güncelleme betiği ve veritabanı göçü
+- InstallDir düzeltmesi
+- URL güvenliği
+
+**Kısmi:**
+- **Sesli asistan:** Sesli cevap çalışıyor. Tarayıcı ses tanıma isteğe bağlı ve bulut kullanabilir.
+
+**Eksik (planned):**
+- Çevrimdışı konuşma tanıma (whisper.cpp)
+- Gerçek model eğitimi (fine-tuning)
+- "Öğreniyor" durumunu tetikleyen arka plan öğrenme işi

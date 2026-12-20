@@ -1,64 +1,308 @@
-# ALODBE Native AI — V1.0.001
+# ALODBE Native AI — V1.1.0
 
-ALODBE, Windows Server üzerinde **tamamen yerel** çalışan, Türkçe konuşan kişisel yapay zekâ asistanıdır.
-Dil modeli doğrudan **llama.cpp** (`llama-server`) ile GGUF dosyalarından çalıştırılır.
-**Ollama, Hermes ve Codex çalışma zamanı bağımlılığı yoktur.** Trading sistemleriyle hiçbir bağlantısı yoktur.
+ALODBE, Windows Server üzerinde **tamamen yerel** çalışan, Türkçe konuşan bir yapay zekâ ofisidir.
+Dil modeli doğrudan **llama.cpp** (`llama-server`) ile GGUF dosyasından ve yalnızca CPU üzerinde çalışır.
+**Ollama ve Hermes kullanılmaz. Ücretli API gerekmez.**
+Trading sistemleriyle (ALODBEBTC, BEALOD, ETRE, 3000 portu) hiçbir bağlantısı yoktur.
 
-> Bu sürümde **olanlar** ve **henüz olmayanlar** aşağıda ayrı ayrı yazılmıştır. Panel, uygulanmamış
-> özellikleri "planned" olarak gösterir; çalışıyormuş gibi göstermez.
+V1.1.0'ın ana sayfası **3D AI Ofis**tir. Ofis tarayıcıda Three.js ile çizilir. Ofiste on özgün, küresel robot karakter çalışır.
+On karakterin hepsi tek bir ortak modeli sırayla kullanır.
+
+> Bu sürümde **olanlar** ve **henüz olmayanlar** ayrı ayrı yazılmıştır. Panel, uygulanmamış özellikleri
+> "planned" olarak gösterir; çalışıyormuş gibi göstermez.
 
 ## Hedef sistem
 
 | Öğe | Değer |
 |---|---|
-| İşletim sistemi | Windows Server 2022 Datacenter (x64) |
-| İşlemci / GPU | Yalnızca CPU (ör. Xeon E5-2699 v4, AVX2); GPU gerekmez |
-| Python | 3.12 x64 — `C:\Python312\python.exe` (yalnızca venv oluşturmak için; site-packages'a dokunulmaz) |
+| İşletim sistemi | Windows Server 2022 (x64), 18 mantıksal CPU, 24 GB RAM |
+| Python | 3.12 x64, `C:\Python312\python.exe` (yalnızca venv oluşturmak için; site-packages'a dokunulmaz) |
 | Kurulum klasörü | `C:\ALODBE-Native-AI` |
-| Panel | `http://127.0.0.1:8765` (yalnızca sunucunun kendisinden) |
-| RAM bütçesi | ALODBE en fazla **12 GB** (Windows Job Object ile zorlanır) |
-| Sistem RAM sınırı | Sistem RAM'i **%85**'i aşarsa yeni görev başlatılmaz |
-| Eşzamanlılık | Aynı anda **1 model** ve **1 çıkarım** |
+| Panel | `http://127.0.0.1:8765` (yalnızca sunucunun kendisinden; uzaktan erişim için RDP) |
+| Model | `Qwen3-4B-Q4_K_M.gguf` (veya herhangi bir 1.5B–4B GGUF), llama.cpp CPU |
+| RAM | ALODBE en fazla **10 GB** kullanır (Windows Job Object ile sert sınır) |
+| Sistem RAM sınırı | Sistem RAM'i **%85**'e ulaşırsa yeni ağır görev başlatılmaz |
+| Eşzamanlılık | **1 model** ve **1 çıkarım**; on karakter aynı modeli sırayla kullanır (on ayrı model yüklenmez) |
 
-## Kurulum (tek komut)
+## V1.0.001'den güncelleme (veriler korunur)
 
-1. `ALODBE-Native-AI-V1.0.001.zip` dosyasını sunucuya kopyalayın ve bir klasöre çıkarın
-   (ör. `C:\Kurulum\ALODBE-Native-AI-V1.0.001`). **`C:\ALODBE-Native-AI` içine çıkarmayın**; orası kurulum hedefidir.
-2. **Yönetici** PowerShell açın ve çalıştırın:
+1. `ALODBE-Native-AI-V1.1.0.zip` dosyasını indirin.
+2. Zip'i **`C:\ALODBE-Native-AI` dışında** bir klasöre çıkarın.
+3. Yönetici PowerShell'de paket klasöründen şunu çalıştırın:
 
 ```powershell
-cd C:\Kurulum\ALODBE-Native-AI-V1.0.001
+powershell -NoProfile -ExecutionPolicy Bypass -File .\update.ps1
+```
+
+`update.ps1` şu adımları sırayla yapar:
+
+1. Paketin SHA256 bütünlüğünü doğrular.
+2. Otomatik yedek alır: zip yedeği, ayrıca veritabanı, yapılandırma ve `install.json` kopyası (`data\backups\preupdate-<zaman>`).
+3. Güncellemeden önce SQLite bütünlüğünü denetler ve tablo kayıtlarını sayar.
+4. Yeni uygulamayı ve yeni venv'i kurar (çevrimdışı, hash doğrulamalı).
+5. Yapılandırmayı yükseltir: `ram_budget_gb` en fazla 10 olur. Bu adım ayarları yalnızca sıkılaştırır.
+6. Veritabanını şema 1'den şema 2'ye taşır (yalnızca ekleme yapar). Ardından bütünlüğü ve **veri kaybını** denetler: hiçbir tablonun kayıt sayısı azalmamalıdır.
+7. Regresyon testlerini ve V1.1 testlerini çalıştırır. Testler kalıcı hafızayı, hatadan öğrenmeyi, görev paylaşımını, göçü ve Windows'ta RAM sınırını kapsar.
+8. Servisi başlatır ve dört denetim yapar:
+   - sürüm;
+   - hafıza veritabanı;
+   - Job Object sınırı (en fazla 10 GB);
+   - 3D ofis uç noktası.
+
+Herhangi bir adım başarısız olursa **otomatik geri dönüş** yapılır:
+- Şunlar geri yüklenir: eski uygulama, venv, veritabanı, yapılandırma ve `install.json`.
+- Eski sürüm yeniden başlatılır.
+
+Güncelleme şunları **değiştirmez**:
+- `models` (kurulu GGUF);
+- `runtime` (llama.cpp);
+- 3000 portu ve diğer servisler.
+
+Tek komutla güncelleme için GitHub Release sayfasındaki komutu kullanın.
+
+## Yeni kurulum
+
+```powershell
+cd C:\Kurulum\ALODBE-Native-AI-V1.1.0
 powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
 ```
 
-Kurulum sırasıyla: paket bütünlüğü (SHA256SUMS) → Python 3.12 → hedef klasör ve 8765 portu denetimi →
-uygulama kopyalama → ayrı venv + paketteki tekerleklerden **çevrimdışı ve hash doğrulamalı** bağımlılık kurulumu →
-**llama.cpp resmi Windows CPU sürümünü GitHub'dan indirme ve SHA256 doğrulama** → otomatik testler →
-`install.json` + klasör izinleri → `ALODBE-Native-AI` zamanlanmış görevi (LocalService, açılışta başlar) → sağlık denetimi.
-Testlerden biri başarısız olursa servis kaydedilmez. Güncellemede hata olursa önceki sürüme geri dönülür.
+`install.ps1` V1.0.001 ile aynı adımları izler:
 
-İnternetsiz kurulum: llama.cpp zip dosyasını başka bir bilgisayarda
-[ggml-org/llama.cpp sürümler sayfasından](https://github.com/ggml-org/llama.cpp/releases) (`llama-bXXXX-bin-win-cpu-x64.zip`)
-indirip `-LlamaCppZip <yol> -LlamaCppSha256 <özet>` ile verin. `-SkipLlamaCpp` ile model çalışma zamanı olmadan da kurulabilir.
+1. Paket doğrulama.
+2. Python denetimi.
+3. Port denetimi.
+4. venv kurulumu.
+5. llama.cpp kurulumu ve SHA256 doğrulaması.
+6. Testler.
+7. LocalService görevi.
+8. Sağlık denetimi.
 
-### Model indirme (kullanıcı onayı ve lisans)
+Mevcut bir kurulumun üzerine çalıştırılırsa yapılandırmayı da yükseltir. Güncelleme için yine de `update.ps1` önerilir.
 
-Kaynak paketinde **model dosyası yoktur**. Kurulumdan sonra panelde **Modeller** sekmesinden bir model seçin;
-indirme penceresi kaynak adresi, boyutu ve **lisansı** gösterir, onay vermeden indirme başlamaz.
-Komut satırından: `C:\ALODBE-Native-AI\venv\Scripts\python.exe -m alodbe --root C:\ALODBE-Native-AI download qwen3-4b`
-(lisans adı aynen yazılarak onaylanır). Katalog:
+## 3D AI Ofis
 
-| Kimlik | Model | Lisans | Yaklaşık boyut |
+**Odalar.** Ofiste cam bölmeli şu alanlar vardır:
+- genel müdür odası;
+- müdür yardımcısı odası;
+- 8 uzman çalışma masası;
+- toplantı salonu;
+- akademi / araştırma merkezi;
+- sunucu odası;
+- dinlenme alanı;
+- lobi.
+
+**Canlı ekranlar.** Masa monitörleri, görev panosu, toplantı ekranı, akademi ekranı ve sunucu ekranı backend'den gelen canlı veriyi gösterir. Sunucu ekranında RAM, CPU ve model durumu görünür.
+
+**Görünüm ayarları.**
+- Gündüz/gece modu otomatik olarak saate göre değişir.
+- Fare veya dokunmatikle sahne döndürülür ve yakınlaştırılır.
+- Kalite düşük, orta ya da yüksek seçilir; mobilde varsayılan düşüktür.
+- WebGL yoksa aynı gerçek veriyle **2D yedek görünüm** açılır.
+
+**İşleme yeri.** 3D sahne **kullanıcının tarayıcısında** işlenir; sunucuya grafik yükü binmez.
+
+**Sohbet.** Bir karaktere tıklayınca o karakterle **özel sohbet** açılır.
+
+### Karakterler
+
+| Karakter | Rol | Renk | Çalışma alanı |
 |---|---|---|---|
-| `qwen3-4b` | Qwen3 4B Q4_K_M (önerilen) | Apache-2.0 | 2.5 GB |
-| `qwen2.5-1.5b` | Qwen2.5 1.5B Instruct Q4_K_M | Apache-2.0 | 1.1 GB |
-| `phi-4-mini` | Phi-4 mini Instruct Q4_K_M | MIT | 2.5 GB |
-| `llama-3.2-3b` | Llama 3.2 3B Instruct Q4_K_M | Llama 3.2 Community License | 2.0 GB |
+| ALODBE-EMRE (E) | Genel Yönetici | lacivert-altın | Genel müdür odası |
+| BERFİN (K) | Yönetici Yardımcısı | inci beyazı-altın | Yardımcı odası |
+| SEVİL (K) | Kişisel Asistan | lavanta | Masa 1 |
+| BERNA (K) | Araştırma | zümrüt | Masa 2 |
+| ARIN (K) | Finans | roz altın | Masa 3 |
+| SİNEM (K) | Sosyal Medya | mercan | Masa 4 |
+| ORHAN (E) | Yazılım | elektrik mavisi | Masa 5 |
+| ETHEM (E) | Siber Güvenlik | antrasit | Masa 6 |
+| EFE (E) | Operasyon | turuncu | Masa 7 |
+| ORHAN Y (E) | Veri Analisti | gümüş | Masa 8 |
 
-Katalogdaki depo/dosya adları paket hazırlanırken internetten **doğrulanamadı** (bkz. TEST_REPORT.md).
-İndirme hata verirse herhangi bir GGUF dosyasını (1.5B–4B önerilir) elle `C:\ALODBE-Native-AI\models` içine koyabilirsiniz;
-ALODBE tek bir model ailesine bağlı değildir. Model yüklendikten sonra **Türkçe kalite ölçümü** düğmesiyle
-modelin Türkçe cevap kalitesini ölçün.
+Her karakterin şunları vardır:
+- kendi rol istemi ve kişiliği;
+- yüz ifadeleri;
+- ses profili (perde ve hız);
+- çalışma alanı;
+- yetki kontrollü uzman hafızası.
+
+Tasarımlar özgündür: küre gövde, yüz vizörü ve aksan halkası.
+- Kadın karakterlerde kulak kapsülleri ve taç halkası vardır.
+- Erkek karakterlerde anten ve kulaklıklar vardır.
+- Yöneticilerde altın rozet vardır.
+
+**Animasyonlar gerçek durumlara bağlıdır.** Durumlar backend'de `agent_state` tablosunda tutulur.
+
+| Durum | Ne zaman | Görünüm |
+|---|---|---|
+| Konuşuyor | sohbet cevabı üretirken | ağız hareketi, zıplama |
+| Düşünüyor | EMRE görev planlarken; BERFİN rapor yazarken | yörüngede noktalar |
+| Çalışıyor | alt görev yürütürken | monitöre döner; masa ekranında görev görünür |
+| Öğreniyor | (bu sürümde tetikleyen iş yok; aşağıdaki nota bakın) | akademiye gider, holo halka |
+| Toplantıda | toplantıya katılırken | toplantı salonuna uçar |
+| Kutluyor | görev başarıyla bitince (20 saniye) | zıplama, dönme, konfeti |
+| Dinleniyor | 15 dakikadan uzun boşta kalınca | dinlenme alanına gider, gözleri kapalı |
+| Onay bekliyor | riskli araç kullanıcı onayı beklerken | sarı nabız halkası |
+
+Karakterler yakın hedeflere yuvarlanarak gider. Uzak hedeflere itici ışığıyla uçarak gider.
+
+> Not: "Öğreniyor" durumu modelde ve 3D sahnede hazırdır. Ancak bu sürümde onu tetikleyen bir arka plan öğrenme işi yoktur.
+> Akademi işlemleri, kullanıcı başlattığında anında yapılır.
+
+### Hiyerarşi ve görevler
+
+**ALODBE-EMRE (genel yönetici)**
+- Hedefi en fazla 5 alt göreve böler.
+- Her alt görevi uygun uzmana atar.
+- Ona atanan iş, anahtar kelimeye göre bir uzmana yönlendirilir.
+
+**Uzmanlar**
+- Alt görevleri sırayla çalışır.
+- Her uzman, önceki uzmanların sonuçlarını bağlam olarak alır.
+
+**BERFİN (yönetici yardımcısı)**
+- Görevi takip eder ve sonuç raporunu yazar.
+- Toplantıları düzenler. Toplantıyı yalnızca EMRE veya BERFİN düzenleyebilir.
+
+**Görev kuyruğu**
+- Öncelik 1–5 arasıdır.
+- Görev ileri bir saate zamanlanabilir.
+- Görev tekrarlanabilir; aralık en az 1 saattir.
+- Görev duraklatılabilir, devam ettirilebilir, iptal edilebilir ve yeniden denenebilir.
+
+**Hatalar**
+- Geçici hatalar (model meşgul, zaman aşımı) güvenli şekilde yeniden denenir.
+- Kalıcı bir hatada görev başarısız olur ve hata ders olarak kaydedilir.
+
+**Onay**
+- Riskli işlemler (dosya silme, üzerine yazma, internet) Güvenlik ekranında kullanıcı onayı bekler.
+- Onaydan sonra görev **kaldığı yerden devam eder**.
+
+**Bellek koruması**
+- Sistem RAM'i %85'e ulaşmışsa yeni görev başlatılmaz.
+- Bekletme nedeni Görevler ekranında görünür.
+
+**ALODBE'nin kendi başlattığı görevler**
+- Bunlar (öz-gelişim önerisi gibi) yalnızca `[autonomous] enabled = true` ise çalışır.
+
+## Hafıza (şema v2)
+
+**Hafıza türleri**
+- bilgi (uzun süreli);
+- yöntem (prosedürel);
+- deneyim;
+- görev;
+- kısa süreli: süresi dolunca pasifleşir.
+
+Tercihler ayrı bir tabloda tutulur.
+
+**Kapsamlar ve yetki.** Yetki kontrolü backend'de yapılır.
+
+| Kapsam | Kim görür |
+|---|---|
+| `shared` (ortak ofis) | herkes |
+| `employee` (uzman hafızası) | sahibi ve yöneticiler |
+| `private` | yalnızca yöneticiler |
+
+Bir uzman, `hatirla` aracıyla yalnızca kendi uzman hafızasına yazabilir.
+
+**Kaynak ve güven.** Her bilginin bir kaynağı ve güven puanı vardır. Bilgiler sistem istemine güven puanıyla verilir.
+
+**Çelişki tespiti.** Aynı konuda farklı sayı veya olumlu/olumsuz ifade içeren bilgiler Hafıza ekranında listelenir.
+Kullanıcı üç seçenekten birini seçer: "A doğru", "B doğru" veya "İkisi de geçerli".
+
+**Düzeltme ve silme.**
+- Düzeltme yeni bir sürüm oluşturur; eski sürüm geçmişte saklanır.
+- Silme, bilgiyi pasifleştirir.
+- Her şey yeniden başlatmada korunur.
+
+## Hatadan öğrenme ve kendini geliştirme
+
+**Hata kaydı.** Sohbette **Düzelt** düğmesine basınca:
+- soru, yanlış cevap, doğru cevap ve uzman ile bir hata kaydı oluşur;
+- doğrulanmış doğru bilgi kaydedilir;
+- bir ders kaydedilir.
+
+**Tekrarın önlenmesi.** Benzer bir soru gelince doğru cevap sistem istemine eklenir.
+- Model doğru cevap verirse **önlendi** sayacı artar.
+- Model yine yanlış cevap verirse **tekrar** sayacı artar.
+
+**Performans istatistikleri.** Performans ekranı her uzman için şunları gösterir:
+- cevaplar;
+- 👍/👎 geri bildirimleri;
+- görevler;
+- düzeltmeler;
+- önlenen ve tekrarlanan hatalar;
+- toplantılar.
+
+**Kendini geliştirme.**
+- Model, düzeltilmiş hatalar için alternatif yöntem önerir.
+- Öneri yalnızca **taslak beceri** olur.
+- Taslak, izole testten geçip **kullanıcı onayı** alırsa etkinleşir.
+- Etkin beceri geri alınabilir.
+- Güvenlik kuralları koddadır; değiştirilemez.
+
+**Bu, model eğitimi değildir.** Öğrenme hafıza tabanlıdır; model ağırlıkları değişmez.
+Model Lab yalnızca doğrulanmış veri setini dışa aktarır. Model eğitimi **planned** durumundadır.
+
+## Akademi
+
+**İnternet araştırması**
+- Ücretsiz Vikipedi API'si kullanılır.
+- İnternet yapılandırmada açık olmalıdır ve her istek onay gerektirir.
+- Her kaynağa bir güvenilirlik puanı verilir.
+- Sonuçlar **doğrulanana kadar** hafızaya geçmez.
+
+**Doküman öğrenme**
+- `.txt`, `.md` veya `.csv` dosyası yüklenebilir (en fazla 300 KB).
+- Dokümandan alınan parçalar doğrulama bekler.
+
+**İçerik talimat değildir.** İnternet ve doküman içeriği **veri** olarak saklanır; sistem talimatı olarak kullanılmaz (kural 11).
+
+**Diğer akademi özellikleri**
+- uzman öğrenme programları (doğrulanmış bilgi ve bekleyen kayıt sayısıyla);
+- beceri yaşam döngüsü;
+- günlük öğrenme raporu.
+
+## Sesli asistan (kısmi)
+
+**Sesli cevap**
+- Tarayıcının `speechSynthesis` özelliği kullanılır.
+- Her karakterin kendi ses profili vardır.
+- Panel sunucuda (RDP ile) açılırsa Windows'un yerel sesleri **çevrimdışı** çalışır.
+- Türkçe ses için: Windows Ayarları → Saat ve dil → Konuşma → Türkçe ses ekleyin.
+
+**Sesli komut**
+- Tarayıcının `SpeechRecognition` özelliği kullanılır.
+- Chrome ve Edge sesi işlemek için buluta gönderebilir. Bu yüzden sesli komut varsayılan olarak **kapalıdır**.
+- Açmak için iki koşul gerekir: `[voice] browser_recognition = true` **ve** paneldeki açık onay.
+- Uyandırma kelimesi "ALODBE"dir. Örnek: "ALODBE, …".
+
+**Mikrofon yoksa (VPS)** yazılı komut gönderin; cevap sesli okunur.
+
+**Çevrimdışı konuşma tanıma** (whisper.cpp) bu sürümde **yoktur** (planned).
+
+## Panel ekranları
+
+Panelde 15 ekran vardır:
+
+- 3D Ofis (ana sayfa)
+- Sohbet
+- Çalışanlar
+- Toplantılar
+- Görevler
+- Hafıza
+- Akademi
+- Hatalar ve dersler
+- Beceriler
+- Performans
+- Sesli asistan
+- Modeller
+- Kaynak yönetimi
+- Güvenlik (onaylar, kurallar)
+- Sistem günlükleri
+
+Tüm ekranlar gerçek API'lere bağlıdır.
 
 ## Yönetim
 
@@ -70,56 +314,65 @@ C:\ALODBE-Native-AI\diagnose.ps1   # salt okunur tanılama raporu
 C:\ALODBE-Native-AI\uninstall.ps1  # kaldır (data/models/config korunur; -RemoveData ile hepsi)
 ```
 
-Betikleri yönetici PowerShell'de `powershell -NoProfile -ExecutionPolicy Bypass -File <betik>` ile çalıştırın.
-Panel yalnızca `127.0.0.1` üzerinde dinler; uzaktan kullanmak için sunucuya RDP ile bağlanıp tarayıcıyı orada açın.
+**V1.1.0 düzeltmesi.** `start.ps1`, `stop.ps1`, `backup.ps1` ve `uninstall.ps1` artık kurulum klasörünü kendisi bulur.
+Betik paket klasöründen, başka bir yerden ya da `-Command` ile (`$PSScriptRoot` boşken) çalıştırılsa da çalışır.
+Klasör şu sırayla aranır:
+
+1. `-InstallDir`
+2. betiğin klasörü
+3. `ALODBE_ROOT`
+4. `C:\ALODBE-Native-AI`
+
+Yalnızca `install.json` ile doğrulanan ALODBE klasörü kabul edilir.
+
+## Kaynak yönetimi
+
+- Job Object 10 GB'lık sert bellek sınırı uygular.
+- psutil ölçümüne göre sistem RAM'i %85'e ulaşırsa yeni görev başlatılmaz.
+- Ortak tek model kullanılır.
+- Kuyruk kontrollüdür: tek bir çıkarım kilidi ve bir görev işçisi vardır.
+- İş parçacığı sayısı dinamiktir: yapılandırılan üst sınır içinde, kullanımı %50'nin altındaki çekirdek sayısına göre seçilir.
+- Boşta kalan model otomatik boşaltılır.
+- `cache_prompt` (istem önbelleği) daha hızlı cevap için açıktır.
 
 ## Klasör yapısı
 
 ```
 C:\ALODBE-Native-AI\
-  app\            uygulama kodu ve testler (salt okunur)
+  app\            uygulama kodu, testler, tools\db_check.py (salt okunur)
   venv\           ALODBE'ye özel Python ortamı
-  runtime\llama\  llama.cpp (llama-server.exe)
-  models\         GGUF modeller + .gguf.json (kaynak, lisans, SHA256)
+  runtime\llama\  llama.cpp (llama-server.exe)            — güncellemede dokunulmaz
+  models\         GGUF modeller                            — güncellemede dokunulmaz
   data\           alodbe.sqlite3 (hafıza), backups, reports, datasets, workspace, logs
   config\alodbe.toml
-  install.json    kurulum kaydı (güvenlik kuralları özeti dahil)
+  install.json    kurulum kaydı (sürüm, güvenlik kuralları özeti)
 ```
 
-## Modüller ve durumları
+## API (özet)
 
-| Modül | V1.0.001 durumu |
+Tüm uç noktalar `127.0.0.1:8765` üzerindedir. POST, PUT ve DELETE isteklerinde `X-ALODBE: 1` başlığı zorunludur.
+
+| Alan | Uç noktalar |
 |---|---|
-| Core | Çalışıyor: yapılandırma doğrulama, başlatma/kapatma, günlükler |
-| Intelligence | Çalışıyor: llama.cpp `llama-server`, GGUF, 4096 context (8192 seçilebilir; 64K kullanılmaz), yükleme/boşaltma/zaman aşımı, boşta otomatik boşaltma, düşünme metni gizleme, Türkçe kalite ölçümü |
-| Memory | Çalışıyor: SQLite (WAL), FTS5 arama, kaynaklı bilgi, tercihler, dersler, yeniden başlatmada kalıcı |
-| Agent | Çalışıyor (temel): hafıza destekli sohbet, 9 güvenli araç, onay akışı, en fazla 5 adımlı plan |
-| Academy | Çalışıyor (altyapı): öğrenme hattı (araştırma → … → kullanıma alma), tercih öğrenme, geri bildirimden ders, kaynaklı bilgi, beceri taslağı → izole test → onay → etkinleştirme → geri alma, günlük rapor |
-| Model Lab | Kısmen: doğrulanmış veri seti dışa aktarma (zaman sıralı, ayrı holdout). **Model eğitimi yok (planned)** |
-| Guardian | Çalışıyor: değiştirilemez kurallar + özet doğrulama, onaylar, Job Object 12 GB, psutil ölçümü, %85 sınırı, tek model/tek çıkarım kilidi |
-| Autonomous | Varsayılan **kapalı**. Bakım yedeği her gün çalışır; açılırsa yalnızca günlük rapor üretir |
-| Voice | **planned** (uygulanmadı) |
-| Office | 8 çalışan rolü ortak tek modeli sırayla kullanır. **3D ofis ve PWA planned** |
-| Web | Çalışıyor: FastAPI Türkçe panel ve Health API |
+| Ofis | `GET /api/office/state`, `GET /api/employees`, `GET /api/performance` |
+| Görevler | `GET\|POST /api/tasks`, `POST /api/tasks/{id}/pause\|resume\|cancel\|retry` |
+| Toplantılar | `GET\|POST /api/meetings` |
+| Hafıza | `GET\|POST /api/memory/facts`, `PUT /api/memory/facts/{id}`, `GET /api/memory/facts/{id}/history`, `GET\|POST /api/memory/conflicts` |
+| Hatalar | `POST /api/corrections`, `GET /api/errors` |
+| Akademi | `POST /api/academy/documents\|research\|improve`, `GET\|POST /api/academy/programs` |
+| Ses ve günlükler | `GET /api/voice`, `GET /api/logs?name=alodbe\|llama-server` |
 
-## Sohbet komutları
+V1.0 uç noktalarının tümü korunmuştur.
 
-`/yardım`, `/hatırla <bilgi> | <kaynak>`, `/unut <no>`, `/ara <sorgu>`, `/tercih <anahtar> = <değer>`, `/tercihler`,
-`/öğren <konu> | <bilgi> | <kaynak>`, `/rapor`, `/görev <hedef>`, `/durum`. Komutlar model olmadan da çalışır.
-
-## API
-
-Tümü `127.0.0.1:8765` üzerinde. POST/DELETE isteklerinde `X-ALODBE: 1` başlığı zorunludur.
-Başlıcaları: `GET /api/health`, `GET /api/status`, `POST /api/chat`, `POST /api/feedback`, `GET|POST /api/memory/facts`,
-`GET /api/academy`, `POST /api/academy/knowledge`, `POST /api/academy/skills`, `GET /api/models`, `POST /api/models/load`,
-`POST /api/models/download`, `POST /api/models/benchmark`, `GET /api/guardian`, `GET /api/approvals`, `POST /api/backup`.
-
-## Geliştirme
+## Geliştirme ve testler
 
 ```bash
 python -m venv venv && venv/bin/pip install -r requirements.txt
 venv/bin/python -m unittest discover -s tests -t .
-venv/bin/python -m alodbe --root . serve
+# Gerçek llama-server testi: ALODBE_TEST_LLAMA_SERVER=<llama-server> ALODBE_TEST_GGUF=<gguf>
+# 3D ofis tarayıcı testi (Node + Playwright):
+venv/bin/python -m tests.e2e.serve_fake 8799 &
+node tests/e2e/office_e2e.js http://127.0.0.1:8799 ./ekran-goruntuleri
 ```
 
-Gerçek llama-server testi için: `ALODBE_TEST_LLAMA_SERVER=<llama-server yolu> ALODBE_TEST_GGUF=<gguf>`.
+Three.js r187 (MIT) `alodbe/web/static/vendor` klasöründe pakete dahildir; panel internet bağlantısı olmadan çalışır.

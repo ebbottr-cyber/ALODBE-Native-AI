@@ -2,7 +2,10 @@
 [CmdletBinding()]
 param([string]$InstallDir = 'C:\ALODBE-Native-AI')
 $ErrorActionPreference = 'Continue'
-. (Join-Path $PSScriptRoot 'scripts\common.ps1')
+$ScriptDir = if ($PSScriptRoot) { $PSScriptRoot } else { 'C:\ALODBE-Native-AI' }
+$common = Join-Path $ScriptDir 'scripts\common.ps1'
+if (-not (Test-Path -LiteralPath $common)) { $common = 'C:\ALODBE-Native-AI\scripts\common.ps1' }
+. $common
 $Root = [IO.Path]::GetFullPath($InstallDir).TrimEnd('\')
 $report = New-Object System.Collections.Generic.List[string]
 function Add([string]$Name, $Value) { $report.Add(('{0,-24}: {1}' -f $Name, $Value)) }

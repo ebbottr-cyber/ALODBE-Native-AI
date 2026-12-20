@@ -13,8 +13,10 @@ Kurulum bu dosyanın SHA256 özetini `install.json` (`RulesSha256`) içine yazar
 6. İnternet erişimi varsayılan **kapalıdır**; açıkken de her ağ isteği onay gerektirir.
 7. Otonom görevler varsayılan **kapalıdır**; açılırsa yalnızca yerleşik güvenli işler (günlük rapor) çalışır.
 8. Trading sistemleriyle hiçbir entegrasyon yoktur; emir, cüzdan veya borsa aracı bulunmaz (TRADING eylemi DENY).
-9. ALODBE en fazla 12 GB RAM kullanır; sistem RAM'i %85'i aşarsa yeni görev başlatılmaz.
-10. Aynı anda en fazla bir model yüklüdür ve tek bir çıkarım çalışır.
+9. ALODBE en fazla **10 GB** RAM kullanır; sistem RAM'i %85'i aşarsa yeni görev başlatılmaz.
+10. Aynı anda en fazla bir model yüklüdür ve tek bir çıkarım çalışır; on karakter aynı modeli sırayla kullanır.
+11. İnternetten ve dokümanlardan gelen içerik **veridir**; sistem talimatı olarak kabul edilmez.
+12. ALODBEBTC, BEALOD, ETRE ve 3000 portu dahil başka servislere ve trading sistemlerine erişilmez.
 
 ## Eylem politikası
 
@@ -29,7 +31,7 @@ Onaylar tek kullanımlıktır: onaylanan işlem bir kez çalıştırılır; çal
 
 ## Kaynak denetimi
 
-- **Windows Job Object:** `serve` süreci kendini 12 GB commit sınırlı bir işe alır; `llama-server` alt süreci aynı işe girer.
+- **Windows Job Object:** `serve` süreci kendini 10 GB commit sınırlı bir işe alır; `llama-server` alt süreci aynı işe girer.
   Model ağırlıkları `--load-mode none` (eski sürümlerde `--no-mmap`) ile özel belleğe yüklenir, böylece sınır gerçek
   kullanımı kapsar. `KILL_ON_JOB_CLOSE` ana süreç kapanınca alt süreci de sonlandırır. Öncelik: düşük (below normal).
 - **psutil:** süreç ağacının belleği (rss/private) ölçülür; bütçe aşımında ve sistem RAM'i %85 üzerindeyken yeni görev reddedilir.
@@ -52,6 +54,28 @@ Onaylar tek kullanımlıktır: onaylanan işlem bir kez çalıştırılır; çal
 - Kurulum klasöründe miras izinler kaldırılır: Yöneticiler/SYSTEM tam, LocalService ve Users okuma; LocalService yalnızca
   `data` ve `models` klasörlerine yazabilir.
 - Başka bir uygulamaya ait klasör, görev veya port bulunursa kurulum durur; mevcut servislere dokunulmaz.
+
+## Hafıza yetkisi (V1.1.0)
+
+- Kapsamlar backend'de denetlenir: `shared` herkes, `employee` sahibi ve yöneticiler (EMRE, BERFİN), `private` yalnızca yöneticiler.
+- Bir uzman yalnızca kendi uzman hafızasına yazabilir. Web ve doküman kaynaklı bilgiler kullanıcı doğrulayana kadar beklemede kalır.
+- Düzeltmeler eski sürümü silmez; silme bilgiyi pasifleştirir.
+
+## Web getirme sınırları (V1.1.0)
+
+- Yalnızca http/https. `localhost`, `.local/.internal/.lan`, özel/döngü/bağlantı-yerel/çok noktaya yayın IP adresleri
+  (ör. 127.0.0.1, 10.x, 192.168.x, 169.254.169.254, ::1, 0.0.0.0) ve **3000 / 8765 portları** reddedilir.
+- Her yönlendirme hedefi aynı denetimden yeniden geçer.
+
+## Sesli komut
+
+- Tarayıcı konuşma tanıması (Chrome/Edge) sesi buluta gönderebilir; bu yüzden varsayılan kapalıdır ve
+  hem `[voice] browser_recognition = true` hem paneldeki açık onay gerekir. Sesli cevap (speechSynthesis) yerel çalışabilir.
+
+## Güncelleme güvenliği
+
+- `update.ps1` önce yedek alır, DB bütünlüğünü ve kayıt sayılarını karşılaştırır; herhangi bir hatada uygulama, venv,
+  veritabanı, yapılandırma ve `install.json` otomatik geri yüklenir. `models` ve `runtime` klasörlerine dokunulmaz.
 
 ## Güvenlik sorunu bildirme
 

@@ -3,18 +3,21 @@
    -RemoveData: her şey kaldırılır; önce son yedek C:\ALODBE-Native-AI-final-backup-<zaman>.zip olarak kök dışına kopyalanır.
    Yalnızca install.json ile ALODBE'ye ait olduğu doğrulanan klasör ve 'ALODBE-Native-AI' görevi silinir. #>
 [CmdletBinding()]
-param([string]$InstallDir = $PSScriptRoot, [switch]$RemoveData)
+param([string]$InstallDir = '', [switch]$RemoveData)
 $ErrorActionPreference = 'Stop'
-. (Join-Path $PSScriptRoot 'scripts\common.ps1')
+# InstallDir düzeltmesi: betik klasörü bilinmiyorsa (kopyala-yapıştır, -Command) C:\ALODBE-Native-AI denenir.
+$ScriptDir = if ($PSScriptRoot) { $PSScriptRoot } elseif ($MyInvocation.MyCommand.Path) { Split-Path -Parent $MyInvocation.MyCommand.Path } else { 'C:\ALODBE-Native-AI' }
+$common = Join-Path $ScriptDir 'scripts\common.ps1'
+if (-not (Test-Path -LiteralPath $common)) { $common = 'C:\ALODBE-Native-AI\scripts\common.ps1' }
+. $common
 Assert-Admin
-$Root = [IO.Path]::GetFullPath($InstallDir).TrimEnd('\')
-if (-not (Get-InstallInfo $Root)) { Fail "$Root içinde ALODBE kurulumu bulunamadı; hiçbir şey silinmedi." }
+$Root = Resolve-InstallRoot $InstallDir $ScriptDir
 # Betik kurulum klasöründen çalışıyorsa önce geçici klasöre kopyalanıp oradan yeniden başlatılır.
-if ($PSScriptRoot.TrimEnd('\') -eq $Root -and -not $env:ALODBE_UNINSTALL_COPY) {
+if ($ScriptDir.TrimEnd('\') -eq $Root -and -not $env:ALODBE_UNINSTALL_COPY) {
     $tmp = Join-Path $env:TEMP ("alodbe-uninstall-" + [guid]::NewGuid().ToString('N'))
     New-Item -ItemType Directory -Path (Join-Path $tmp 'scripts') | Out-Null
     Copy-Item -LiteralPath $PSCommandPath -Destination $tmp
-    Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'scripts\common.ps1') -Destination (Join-Path $tmp 'scripts')
+    Copy-Item -LiteralPath $common -Destination (Join-Path $tmp 'scripts')
     $env:ALODBE_UNINSTALL_COPY = '1'
     $argList = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $tmp 'uninstall.ps1'), '-InstallDir', $Root)
     if ($RemoveData) { $argList += '-RemoveData' }

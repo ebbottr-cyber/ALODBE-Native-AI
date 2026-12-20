@@ -300,5 +300,54 @@ class DocumentLearningTest(TempRoot):
             core.academy.ingest_document("büyük.txt", "x" * 400_000)
 
 
+class UpdatePathTest(TempRoot):
+    """update.ps1'in Python adımları: V1.0.001 verisi + yapılandırması ile db_check -> upgrade-config -> migrate -> karşılaştırma."""
+
+    def run_cli(self, *args):
+        import subprocess
+        import sys
+        return subprocess.run([sys.executable, *args], cwd=Path(__file__).resolve().parents[1], capture_output=True,
+                              text=True, encoding="utf-8", timeout=120)
+
+    def test_update_steps_preserve_data(self):
+        import json
+        shutil.copy(Path(__file__).parent / "fixtures" / "v1_0_001_alodbe.toml", self.tmp / "config" / "alodbe.toml")
+        (self.tmp / "data").mkdir()
+        db = self.tmp / "data" / "alodbe.sqlite3"
+        shutil.copy(FIXTURE, db)
+        before = self.run_cli("-I", "tools/db_check.py", str(db))
+        self.assertEqual(before.returncode, 0, before.stderr)
+        (self.tmp / "before.json").write_text(before.stdout, encoding="utf-8")
+        self.assertEqual(json.loads(before.stdout)["schema"], 1)
+        cfg = self.run_cli("-m", "alodbe", "--root", str(self.tmp), "upgrade-config")
+        self.assertEqual(cfg.returncode, 0, cfg.stderr)
+        self.assertEqual(json.loads(cfg.stdout)["changes"], ["guardian.ram_budget_gb 12 -> 10"])
+        mig = self.run_cli("-m", "alodbe", "--root", str(self.tmp), "migrate")
+        self.assertEqual(mig.returncode, 0, mig.stdout + mig.stderr)
+        report = json.loads(mig.stdout)
+        self.assertEqual((report["schema"], report["migrated_from"], report["integrity"]), (2, 1, "ok"))
+        after = self.run_cli("-I", "tools/db_check.py", str(db), "--compare", str(self.tmp / "before.json"))
+        self.assertEqual(after.returncode, 0, after.stdout)
+        self.assertEqual(json.loads(after.stdout)["problems"], [])
+        # Veri kaybı simülasyonu: denetim bunu yakalamalı.
+        raw = sqlite3.connect(db)
+        raw.execute("DELETE FROM messages WHERE id=1")
+        raw.commit()
+        raw.close()
+        lost = self.run_cli("-I", "tools/db_check.py", str(db), "--compare", str(self.tmp / "before.json"))
+        self.assertEqual(lost.returncode, 1)
+        self.assertIn("messages", json.loads(lost.stdout)["problems"][0])
+
+
+class NetworkSafetyTest(unittest.TestCase):
+    def test_local_services_and_port_3000_blocked(self):
+        from alodbe.agent.tools import ToolError, check_public_url
+        for url in ("http://127.0.0.1:3000/api", "http://localhost:8765/", "http://10.0.0.5/", "http://192.168.1.10/",
+                    "http://[::1]/", "http://169.254.169.254/latest", "https://example.com:3000/", "file:///etc/passwd",
+                    "http://0.0.0.0/"):
+            with self.assertRaises(ToolError, msg=url):
+                check_public_url(url)
+
+
 if __name__ == "__main__":
     unittest.main()

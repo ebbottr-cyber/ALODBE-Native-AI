@@ -19,10 +19,11 @@ sys.path.insert(0, str(ROOT))
 from alodbe import VERSION  # noqa: E402
 
 NAME = f"ALODBE-Native-AI-V{VERSION}"
-INCLUDE = ["alodbe", "tests", "config", "scripts", "tools", "install.ps1", "start.ps1", "stop.ps1", "uninstall.ps1",
+INCLUDE = ["alodbe", "tests", "config", "scripts", "tools", "install.ps1", "update.ps1", "start.ps1", "stop.ps1", "uninstall.ps1",
            "backup.ps1", "diagnose.ps1", "requirements.txt", "requirements.lock", "README.md", "CHANGELOG.md",
            "SECURITY.md", "TEST_REPORT.md", "LICENSE-NOTICES.md", ".gitignore"]
 SKIP_SUFFIX = {".pyc", ".gguf", ".part"}
+SKIP_DIRS = {"__pycache__", "e2e"}  # tarayıcı testi Node/Playwright gerektirir; depoda kalır, pakete girmez
 
 
 def main() -> int:
@@ -42,7 +43,7 @@ def main() -> int:
         src = ROOT / item
         if src.is_dir():
             for path in sorted(src.rglob("*")):
-                if path.is_file() and "__pycache__" not in path.parts and path.suffix not in SKIP_SUFFIX:
+                if path.is_file() and not SKIP_DIRS & set(path.parts) and path.suffix not in SKIP_SUFFIX:
                     copy(path, stage / path.relative_to(ROOT))
         else:
             copy(src, stage / item)
