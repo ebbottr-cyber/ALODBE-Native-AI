@@ -57,7 +57,7 @@ class StateTracker:
             age = now - row["updated_at"] if row.get("updated_at") else None
             if state == "celebrating" and age is not None and age > CELEBRATE_SECONDS:
                 state, room = "idle", e.room
-            if state == "idle" and (age is None or age > REST_AFTER_SECONDS):
+            if state == "idle" and age is not None and age > REST_AFTER_SECONDS:
                 state, room = "resting", ROOM_FOR_STATE["resting"]
             result.append({"employee": e.id, "name": e.name, "state": state, "room": room, "home": e.room,
                            "detail": row.get("detail") or "", "job_id": row.get("job_id"),

@@ -2,40 +2,135 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ALODBE — Yönetim Paneli</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ALODBE — AI Ofis</title>
 <link rel="stylesheet" href="/static/style.css">
-<script src="/static/app.js" defer></script>
+<script type="module" src="/static/app.js"></script>
 </head>
 <body>
 <header>
+  <button id="menu-btn" class="icon-btn" aria-label="Menü">☰</button>
   <div class="brand"><span class="logo">A</span><div><strong>ALODBE</strong><small id="version">Native AI</small></div></div>
-  <div id="health" class="pill">Durum yükleniyor…</div>
+  <div class="header-right">
+    <button id="mic-btn" class="secondary small" title="Mikrofon aç/kapat">🎙 Kapalı</button>
+    <div id="health" class="pill">Durum yükleniyor…</div>
+  </div>
 </header>
-<nav id="tabs">
-  <button data-tab="chat" class="active">Sohbet</button>
-  <button data-tab="memory">Hafıza</button>
-  <button data-tab="academy">Akademi</button>
-  <button data-tab="models">Modeller</button>
-  <button data-tab="guardian">Guardian</button>
-  <button data-tab="approvals">Onaylar <span id="approval-count" class="badge hidden"></span></button>
-  <button data-tab="office">Ofis</button>
-  <button data-tab="system">Sistem</button>
+<div class="layout">
+<nav id="tabs" aria-label="Ekranlar">
+  <button data-tab="office" class="active">🏢 3D Ofis</button>
+  <button data-tab="chat">💬 Sohbet</button>
+  <button data-tab="staff">👥 Çalışanlar</button>
+  <button data-tab="meetings">🗓 Toplantılar</button>
+  <button data-tab="tasks">✅ Görevler <span id="task-count" class="badge hidden"></span></button>
+  <button data-tab="memory">🧠 Hafıza</button>
+  <button data-tab="academy">🎓 Akademi</button>
+  <button data-tab="errors">⚠ Hatalar ve dersler</button>
+  <button data-tab="skills">🛠 Beceriler</button>
+  <button data-tab="performance">📈 Performans</button>
+  <button data-tab="voice">🔊 Sesli asistan</button>
+  <button data-tab="models">🤖 Modeller</button>
+  <button data-tab="resources">⚙ Kaynak yönetimi</button>
+  <button data-tab="security">🛡 Güvenlik <span id="approval-count" class="badge hidden"></span></button>
+  <button data-tab="logs">📜 Sistem günlükleri</button>
 </nav>
 <main>
-  <section id="tab-chat" class="tab active">
+  <!-- 3D OFİS (ana sayfa) -->
+  <section id="tab-office" class="tab active">
+    <div class="office-wrap">
+      <div id="office-stage" class="office-stage" aria-label="3D ofis"></div>
+      <div class="office-toolbar">
+        <label>Kalite <select id="quality"><option value="low">Düşük</option><option value="medium">Orta</option><option value="high">Yüksek</option></select></label>
+        <label>Işık <select id="daymode"><option value="auto">Otomatik</option><option value="day">Gündüz</option><option value="night">Gece</option></select></label>
+        <span id="office-mode" class="muted"></span>
+      </div>
+      <div id="office-roster" class="office-roster"></div>
+      <aside id="office-chat" class="office-chat hidden" aria-live="polite">
+        <div class="office-chat-head">
+          <span id="oc-swatch" class="swatch"></span>
+          <div><strong id="oc-name"></strong> <small id="oc-title" class="muted"></small><br><small id="oc-state"></small></div>
+          <button id="oc-close" class="icon-btn" aria-label="Kapat">✕</button>
+        </div>
+        <div id="oc-messages" class="messages small-msgs"></div>
+        <form id="oc-form" class="composer">
+          <textarea id="oc-input" rows="2" maxlength="4000" placeholder="Özel mesaj…"></textarea>
+          <button type="submit" id="oc-send">Gönder</button>
+        </form>
+      </aside>
+    </div>
+  </section>
+
+  <!-- SOHBET -->
+  <section id="tab-chat" class="tab">
     <div class="row">
       <label>Çalışan <select id="persona"></select></label>
       <button id="new-chat" class="secondary">Yeni sohbet</button>
+      <label class="check"><input type="checkbox" id="speak-replies"> Cevapları seslendir</label>
       <span id="model-note" class="muted"></span>
     </div>
-    <div id="messages" class="messages" aria-live="polite"></div>
-    <form id="chat-form" class="composer">
-      <textarea id="chat-input" rows="2" maxlength="4000" placeholder="Mesajınızı yazın… (/yardım ile komutlar)"></textarea>
-      <button type="submit" id="send">Gönder</button>
-    </form>
+    <div class="chat-layout">
+      <div class="card conv-list"><h3>Konuşmalar</h3><div id="conversations"></div></div>
+      <div>
+        <div id="messages" class="messages" aria-live="polite"></div>
+        <form id="chat-form" class="composer">
+          <textarea id="chat-input" rows="2" maxlength="4000" placeholder="Mesajınızı yazın… (/yardım, /görev hedef)"></textarea>
+          <button type="submit" id="send">Gönder</button>
+        </form>
+      </div>
+    </div>
   </section>
 
+  <!-- ÇALIŞANLAR -->
+  <section id="tab-staff" class="tab">
+    <p class="muted">On karakter tek ortak dil modelini sırayla kullanır; karakter başına ayrı model yüklenmez. Her karakterin kendi rol istemi, kişiliği, ses profili, çalışma alanı ve uzman hafızası vardır.</p>
+    <div id="staff" class="cards"></div>
+  </section>
+
+  <!-- TOPLANTILAR -->
+  <section id="tab-meetings" class="tab">
+    <div class="grid2">
+      <div class="card">
+        <h3>Yeni toplantı</h3>
+        <form id="meeting-form" class="stack">
+          <input id="m-topic" maxlength="500" placeholder="Toplantı konusu" required>
+          <label>Düzenleyen <select id="m-organizer"><option value="berfin">BERFİN</option><option value="emre">ALODBE-EMRE</option></select></label>
+          <div id="m-participants" class="checks"></div>
+          <button type="submit">Toplantıyı başlat</button>
+          <small class="muted">Katılımcılar ortak modeli sırayla kullanarak görüş bildirir; ALODBE-EMRE karar ve aksiyonları özetler. Kurulu model gerekir.</small>
+        </form>
+      </div>
+      <div class="card"><h3>Toplantılar</h3><table id="meetings"></table></div>
+    </div>
+    <div class="card"><h3 id="meeting-title">Toplantı ayrıntısı</h3><div id="meeting-detail" class="muted">Bir toplantı seçin.</div></div>
+  </section>
+
+  <!-- GÖREVLER -->
+  <section id="tab-tasks" class="tab">
+    <div class="grid2">
+      <div class="card">
+        <h3>Yeni görev</h3>
+        <form id="task-form" class="stack">
+          <textarea id="t-goal" rows="3" maxlength="2000" placeholder="Hedef (ALODBE-EMRE alt görevlere bölüp uzmanlara dağıtır)" required></textarea>
+          <div class="row">
+            <label>Öncelik <select id="t-priority"><option value="1">1 (en yüksek)</option><option value="2">2</option><option value="3" selected>3</option><option value="4">4</option><option value="5">5</option></select></label>
+            <label>Uzman <select id="t-assignee"><option value="">Otomatik (EMRE planlar)</option></select></label>
+          </div>
+          <div class="row">
+            <label>Başlangıç (dk sonra) <input id="t-delay" type="number" min="0" max="43200" placeholder="hemen"></label>
+            <label>Tekrar (saat) <input id="t-repeat" type="number" min="1" max="720" placeholder="tekrarsız"></label>
+          </div>
+          <button type="submit">Kuyruğa ekle</button>
+          <small class="muted">Riskli araçlar ve dışa yazma işlemleri Güvenlik ekranında onayınızı bekler. Sistem RAM %85'i aşarsa yeni ağır görev başlatılmaz.</small>
+        </form>
+      </div>
+      <div class="card"><h3>Kuyruk durumu</h3><div id="task-status"></div></div>
+    </div>
+    <div class="card"><div class="row"><h3>Görevler</h3><select id="t-filter"><option value="">Tümü</option><option value="queued">Kuyrukta</option><option value="running">Çalışıyor</option><option value="waiting_approval">Onay bekliyor</option><option value="paused">Duraklatıldı</option><option value="done">Tamamlandı</option><option value="failed">Başarısız</option><option value="cancelled">İptal</option></select></div>
+      <table id="tasks"></table></div>
+    <div class="card"><h3 id="task-title">Görev ayrıntısı</h3><div id="task-detail" class="muted">Bir görev seçin.</div></div>
+  </section>
+
+  <!-- HAFIZA -->
   <section id="tab-memory" class="tab">
     <div class="grid2">
       <div class="card">
@@ -43,28 +138,53 @@
         <form id="fact-form" class="stack">
           <textarea id="fact-content" rows="3" maxlength="4000" placeholder="Bilgi" required></textarea>
           <input id="fact-source" maxlength="500" placeholder="Kaynak (zorunlu)" required>
+          <div class="row">
+            <label>Tür <select id="fact-type"><option value="semantic">Bilgi (uzun süreli)</option><option value="procedural">Yöntem (prosedürel)</option><option value="experience">Deneyim</option><option value="task">Görev</option></select></label>
+            <label>Kapsam <select id="fact-scope"><option value="shared">Ortak ofis</option><option value="employee">Uzman hafızası</option><option value="private">Özel (yalnız yöneticiler)</option></select></label>
+            <label>Uzman <select id="fact-owner"></select></label>
+          </div>
+          <label>Kısa süreli (saat, boş = kalıcı) <input id="fact-hours" type="number" min="1" max="720"></label>
           <button type="submit">Kaydet</button>
         </form>
-        <h3>Tercih ekle</h3>
-        <form id="pref-form" class="stack">
+        <h3>Tercihler</h3>
+        <form id="pref-form" class="row">
           <input id="pref-key" maxlength="80" placeholder="Anahtar (ör. hitap)" required>
           <input id="pref-value" maxlength="500" placeholder="Değer" required>
           <button type="submit">Kaydet</button>
         </form>
-        <h3>Tercihler</h3>
         <table id="prefs"></table>
+        <h3>Hafıza özeti</h3><div id="memory-stats"></div>
       </div>
       <div class="card">
-        <div class="row"><input id="fact-search" placeholder="Hafızada ara"><button id="fact-search-btn" class="secondary">Ara</button></div>
+        <div class="row">
+          <input id="fact-search" placeholder="Hafızada ara">
+          <select id="fact-filter-scope"><option value="">Tüm kapsamlar</option><option value="shared">Ortak</option><option value="employee">Uzman</option><option value="private">Özel</option></select>
+          <button id="fact-search-btn" class="secondary">Listele</button>
+        </div>
         <table id="facts"></table>
       </div>
     </div>
+    <div class="card"><h3>Çelişki tespiti</h3><p class="muted">Aynı konuda farklı sayı veya olumlu/olumsuz ifade içeren bilgiler burada çözülmeyi bekler.</p><table id="conflicts"></table></div>
   </section>
 
+  <!-- AKADEMİ -->
   <section id="tab-academy" class="tab">
-    <p class="muted">Öğrenme hattı: Araştırma → Toplama → Doğrulama → Hafıza → Beceri → İzole test → Değerlendirme → Onay → Kullanım. Model ağırlıkları değişmez.</p>
+    <p class="muted">Öğrenme hattı: Araştırma → Toplama → Doğrulama → Hafıza → Beceri → İzole test → Onay → Kullanım. Bu hafıza tabanlı öğrenmedir; model ağırlıkları değişmez (gerçek model eğitimi değildir). İnternet ve doküman içeriği veri olarak saklanır, sistem talimatı olarak kullanılmaz.</p>
     <div class="grid2">
       <div class="card">
+        <h3>İnternet araştırması (Vikipedi, ücretsiz)</h3>
+        <form id="research-form" class="row">
+          <input id="r-topic" maxlength="200" placeholder="Araştırma konusu" required>
+          <select id="r-employee"></select>
+          <button type="submit">Araştır</button>
+        </form>
+        <small class="muted">İnternet erişimi yapılandırmada kapalıysa istek reddedilir; açıksa Güvenlik ekranında onayınızı bekler. Sonuçlar doğrulanana kadar hafızaya geçmez.</small>
+        <h3>Doküman ile öğret (.txt, .md — en fazla 300 KB)</h3>
+        <form id="doc-form" class="stack">
+          <input id="doc-file" type="file" accept=".txt,.md,.csv,text/plain" required>
+          <div class="row"><input id="doc-topic" maxlength="200" placeholder="Konu (isteğe bağlı)"><select id="doc-employee"></select></div>
+          <button type="submit">Dokümanı yükle</button>
+        </form>
         <h3>Bilgi öğret</h3>
         <form id="knowledge-form" class="stack">
           <input id="k-topic" maxlength="200" placeholder="Konu" required>
@@ -72,11 +192,38 @@
           <input id="k-source" maxlength="500" placeholder="Kaynak (URL veya 'kullanıcı')" required>
           <button type="submit">Akademiye gönder</button>
         </form>
-        <h3>Araştırma kayıtları</h3>
-        <table id="research"></table>
       </div>
       <div class="card">
-        <h3>Yeni beceri</h3>
+        <h3>Uzman öğrenme programları</h3>
+        <form id="program-form" class="stack">
+          <div class="row"><select id="p-employee"></select><input id="p-topic" maxlength="200" placeholder="Konu" required></div>
+          <input id="p-goal" maxlength="500" placeholder="Hedef">
+          <button type="submit">Program oluştur</button>
+        </form>
+        <table id="programs"></table>
+        <div class="row"><h3>Günlük öğrenme raporu</h3><button id="report-btn" class="secondary">Oluştur</button>
+          <button id="dataset-btn" class="secondary">Model Lab: veri seti dışa aktar</button></div>
+        <pre id="report"></pre>
+      </div>
+    </div>
+    <div class="card"><h3>Araştırma kayıtları (doğrulama)</h3><table id="research"></table></div>
+    <div class="card"><h3>Öğrenme olayları</h3><table id="events"></table></div>
+  </section>
+
+  <!-- HATALAR VE DERSLER -->
+  <section id="tab-errors" class="tab">
+    <p class="muted">Sohbette yanlış cevabı “Düzelt” ile düzelttiğinizde hata kaydı, doğrulanmış doğru bilgi ve ders oluşur. Benzer soruda doğru cevap sisteme verilir; tekrar edilen hatalar sayılır.</p>
+    <div class="card"><div class="row"><h3>Hata kayıtları</h3><button id="improve-btn" class="secondary">Kendi kendini geliştirme: yöntem öner</button></div>
+      <small class="muted">Öneriler yalnızca taslak beceri olarak oluşur; izole testten geçip sizin onayınızla etkinleşir, başarısız olursa geri alınır. Güvenlik kuralları değiştirilemez.</small>
+      <table id="errors"></table></div>
+    <div class="card"><h3>Dersler (başarılı ve başarısız yöntemler)</h3><table id="lessons"></table></div>
+  </section>
+
+  <!-- BECERİLER -->
+  <section id="tab-skills" class="tab">
+    <div class="grid2">
+      <div class="card">
+        <h3>Yeni beceri (taslak)</h3>
         <form id="skill-form" class="stack">
           <input id="s-name" maxlength="60" placeholder="Beceri adı" required>
           <input id="s-desc" maxlength="500" placeholder="Açıklama">
@@ -86,24 +233,37 @@
           <input id="s-test-exp" placeholder="Cevapta beklenen kelimeler (virgülle)" required>
           <button type="submit">Taslak oluştur</button>
         </form>
-        <h3>Beceriler</h3>
-        <table id="skills"></table>
+        <form id="skill-draft-form" class="row"><input id="sd-topic" maxlength="200" placeholder="Model ile beceri taslağı: konu" required><button type="submit" class="secondary">Taslak üret</button></form>
       </div>
-    </div>
-    <div class="grid2">
-      <div class="card"><h3>Dersler</h3><table id="lessons"></table></div>
-      <div class="card"><h3>Öğrenme olayları</h3><table id="events"></table></div>
-    </div>
-    <div class="card">
-      <div class="row"><h3>Günlük gelişim raporu</h3><button id="report-btn" class="secondary">Oluştur</button>
-        <button id="dataset-btn" class="secondary">Model Lab: veri seti dışa aktar</button></div>
-      <pre id="report"></pre>
+      <div class="card"><h3>Beceriler</h3><p class="muted">İzole test → Onay → Kullanıma alma. Etkin beceri geri alınabilir.</p><table id="skills"></table></div>
     </div>
   </section>
 
+  <!-- PERFORMANS -->
+  <section id="tab-performance" class="tab">
+    <div class="card"><h3>Uzman performansı (gerçek kayıtlardan)</h3><table id="performance"></table></div>
+    <div class="card"><h3>Raporlar</h3><table id="reports"></table></div>
+  </section>
+
+  <!-- SESLİ ASİSTAN -->
+  <section id="tab-voice" class="tab">
+    <div class="grid2">
+      <div class="card">
+        <h3>Durum</h3><div id="voice-status"></div>
+        <label class="check"><input type="checkbox" id="voice-consent"> Tarayıcı konuşma tanımayı kullanmayı onaylıyorum (Chrome/Edge sesi işlenmek üzere buluta gönderebilir)</label>
+        <div class="row"><button id="voice-start">Mikrofonu aç</button><button id="voice-stop" class="secondary">Kapat</button></div>
+        <p class="muted">Uyandırma kelimesi: “<span id="wake-word">ALODBE</span>”. Örnek: “ALODBE, bugünkü görevleri özetle”. Mikrofon yoksa aşağıdan yazılı komut gönderebilirsiniz; cevap sesli okunur.</p>
+        <form id="voice-text-form" class="row"><input id="voice-text" maxlength="4000" placeholder="Yazılı komut"><select id="voice-persona"></select><button type="submit">Gönder</button></form>
+        <pre id="voice-log"></pre>
+      </div>
+      <div class="card"><h3>Karakter ses profilleri</h3><table id="voice-profiles"></table></div>
+    </div>
+  </section>
+
+  <!-- MODELLER -->
   <section id="tab-models" class="tab">
     <div class="card">
-      <h3>Çıkarım motoru (llama.cpp)</h3>
+      <h3>Çıkarım motoru (llama.cpp, CPU)</h3>
       <div id="engine"></div>
       <div class="row">
         <select id="model-file"></select>
@@ -114,31 +274,33 @@
     </div>
     <div class="card">
       <h3>Model indir (lisans onayı gerekir)</h3>
-      <p class="muted">Model dosyaları kaynak paketine dahil değildir. İndirmeyi siz başlatırsınız; lisans adını kabul etmeden indirme yapılmaz.</p>
+      <p class="muted">Model dosyaları paketle gelmez. İndirmeyi siz başlatırsınız; lisans adını kabul etmeden indirme yapılmaz. Kurulu modeller silinmez.</p>
       <table id="catalog"></table>
       <div id="download"></div>
     </div>
     <div class="card"><h3>Ölçüm sonuçları</h3><table id="evals"></table></div>
   </section>
 
-  <section id="tab-guardian" class="tab">
+  <!-- KAYNAK YÖNETİMİ -->
+  <section id="tab-resources" class="tab">
     <div class="grid2">
       <div class="card"><h3>Kaynaklar</h3><div id="resources"></div></div>
-      <div class="card"><h3>Değiştirilemez güvenlik kuralları</h3><ol id="rules"></ol><small id="rules-hash" class="muted"></small></div>
+      <div class="card"><h3>Görev kuyruğu ve zamanlayıcı</h3><div id="queue-info"></div></div>
     </div>
-    <div class="card"><h3>Güvenlik olayları</h3><table id="gevents"></table></div>
   </section>
 
-  <section id="tab-approvals" class="tab">
+  <!-- GÜVENLİK -->
+  <section id="tab-security" class="tab">
     <div class="card"><h3>Onay bekleyen ve geçmiş işlemler</h3><table id="approvals"></table></div>
+    <div class="grid2">
+      <div class="card"><h3>Değiştirilemez güvenlik kuralları</h3><ol id="rules"></ol><small id="rules-hash" class="muted"></small></div>
+      <div class="card"><h3>Güvenlik olayları</h3><table id="gevents"></table></div>
+    </div>
   </section>
 
-  <section id="tab-office" class="tab">
-    <p class="muted">Çalışanlar ortak dil modelini sırayla kullanır. 3D ofis gelecek sürümde eklenecek (henüz yok).</p>
-    <div id="office" class="office"></div>
-  </section>
-
-  <section id="tab-system" class="tab">
+  <!-- SİSTEM GÜNLÜKLERİ -->
+  <section id="tab-logs" class="tab">
+    <div class="card"><div class="row"><h3>Günlük</h3><select id="log-name"><option value="alodbe">alodbe.log</option><option value="llama-server">llama-server.log</option></select><button id="log-refresh" class="secondary">Yenile</button></div><pre id="log-text" class="log"></pre></div>
     <div class="grid2">
       <div class="card"><h3>Modüller</h3><table id="modules"></table></div>
       <div class="card"><h3>Yedekler</h3><button id="backup-btn">Şimdi yedekle</button><table id="backups"></table></div>
@@ -146,6 +308,7 @@
     <div class="card"><h3>Sağlık</h3><pre id="health-json"></pre></div>
   </section>
 </main>
+</div>
 <div id="toast" class="toast hidden"></div>
 </body>
 </html>
