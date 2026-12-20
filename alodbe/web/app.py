@@ -5,6 +5,8 @@ isteklerinde zorunlu 'X-ALODBE' başlığı ve Origin denetimi siteler arası is
 """
 from __future__ import annotations
 
+import mimetypes
+import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 
@@ -21,12 +23,16 @@ from ..intelligence.engine import EngineError
 from ..modellab import datasets
 
 STATIC = Path(__file__).with_name("static")
+# Windows kayıt defteri .js için text/plain döndürebilir; tarayıcı ES modüllerini reddeder.
+mimetypes.add_type("text/javascript", ".js")
+mimetypes.add_type("text/css", ".css")
+LOG_FILES = {"alodbe": "alodbe.log", "llama-server": "llama-server.log"}
 
 
 class ChatIn(BaseModel):
     message: str = Field(min_length=1, max_length=4000)
     conversation_id: int | None = None
-    persona: str = "assistant"
+    persona: str = "emre"
 
 
 class FeedbackIn(BaseModel):
@@ -38,6 +44,61 @@ class FeedbackIn(BaseModel):
 class FactIn(BaseModel):
     content: str = Field(min_length=1, max_length=4000)
     source: str = Field(min_length=1, max_length=500)
+    scope: str = "shared"
+    owner: str | None = None
+    memory_type: str = "semantic"
+    short_term_hours: float | None = Field(default=None, gt=0, le=720)
+
+
+class FactUpdateIn(BaseModel):
+    content: str = Field(min_length=1, max_length=4000)
+    source: str = Field(min_length=1, max_length=500)
+
+
+class ConflictIn(BaseModel):
+    keep: int | None = None
+
+
+class CorrectionIn(BaseModel):
+    message_id: int
+    correct_answer: str = Field(min_length=1, max_length=2000)
+    note: str = Field(default="", max_length=500)
+
+
+class JobIn(BaseModel):
+    goal: str = Field(min_length=1, max_length=2000)
+    priority: int = Field(default=3, ge=1, le=5)
+    assignee: str | None = None
+    delay_minutes: int | None = Field(default=None, ge=0, le=60 * 24 * 30)
+    repeat_hours: int | None = Field(default=None, ge=1, le=24 * 30)
+
+
+class MeetingIn(BaseModel):
+    topic: str = Field(min_length=1, max_length=500)
+    participants: list[str]
+    organizer: str = "berfin"
+
+
+class DocumentIn(BaseModel):
+    filename: str = Field(min_length=1, max_length=200)
+    content: str = Field(min_length=1, max_length=320000)
+    topic: str = Field(default="", max_length=200)
+    employee: str | None = None
+
+
+class ResearchIn(BaseModel):
+    topic: str = Field(min_length=1, max_length=200)
+    employee: str | None = None
+
+
+class ProgramIn(BaseModel):
+    employee: str
+    topic: str = Field(min_length=1, max_length=200)
+    goal: str = Field(default="", max_length=500)
+
+
+class StatusIn(BaseModel):
+    status: str
 
 
 class PreferenceIn(BaseModel):
@@ -149,7 +210,8 @@ def create_app(core, on_shutdown=None) -> FastAPI:
     def status():
         return {"health": core.health(), "modules": core.modules(), "engine": core.engine.status(),
                 "academy": core.academy.status(), "scheduler": core.scheduler.status(),
-                "counts": core.memory.counts(), "voice": voice.status(), "office": core.office.status(),
+                "counts": core.memory.counts(), "voice": voice.status(core.config), "office": core.office.status(),
+                "tasks": core.tasks.status(),
                 "model_lab": datasets.status(core.memory)}
 
     # -- sohbet ---------------------------------------------------------------------
@@ -161,6 +223,14 @@ def create_app(core, on_shutdown=None) -> FastAPI:
     def feedback(body: FeedbackIn):
         return guarded(core.academy.record_feedback, body.message_id, body.positive, body.note)
 
+    @app.post("/api/corrections")
+    def correction(body: CorrectionIn):
+        return guarded(core.academy.record_correction, body.message_id, body.correct_answer, body.note)
+
+    @app.get("/api/errors")
+    def errors():
+        return {"errors": core.academy.errors(), "lessons": core.memory.lessons(100)}
+
     @app.get("/api/conversations")
     def conversations():
         return core.memory.conversations()
@@ -171,22 +241,75 @@ def create_app(core, on_shutdown=None) -> FastAPI:
 
     @app.post("/api/agent/task")
     def task(body: TaskIn):
-        return guarded(core.agent.run_task, body.goal)
+        return guarded(core.tasks.submit, body.goal)
 
     @app.get("/api/tasks")
-    def tasks():
+    def tasks(status: str = ""):
+        return {"jobs": core.tasks.jobs(status or None), "status": core.tasks.status()}
+
+    @app.post("/api/tasks")
+    def submit_task(body: JobIn):
+        scheduled = time.time() + body.delay_minutes * 60 if body.delay_minutes else None
+        return guarded(core.tasks.submit, body.goal, body.priority, body.assignee, scheduled,
+                       body.repeat_hours * 3600 if body.repeat_hours else None, "user")
+
+    @app.get("/api/tasks/{job_id}")
+    def get_task(job_id: int):
+        return guarded(core.tasks.job, job_id)
+
+    @app.post("/api/tasks/{job_id}/{action}")
+    def task_action(job_id: int, action: str):
+        actions = {"pause": core.tasks.pause, "resume": core.tasks.resume, "cancel": core.tasks.cancel,
+                   "retry": core.tasks.retry}
+        if action not in actions:
+            raise HTTPException(404, "Bilinmeyen işlem")
+        return guarded(actions[action], job_id)
+
+    @app.get("/api/tasks-legacy")
+    def legacy_tasks():
         return core.memory.query("SELECT * FROM tasks ORDER BY id DESC LIMIT 50")
 
     # -- hafıza ----------------------------------------------------------------------
     @app.get("/api/memory/facts")
-    def facts(q: str = ""):
-        return core.memory.search(q, limit=50) if q else core.memory.facts()
+    def facts(q: str = "", scope: str = "", owner: str = "", memory_type: str = ""):
+        if q:
+            return core.memory.search(q, limit=50)
+        return core.memory.facts(200, scope or None, owner or None, memory_type or None)
 
     @app.post("/api/memory/facts")
     def add_fact(body: FactIn):
-        fact_id = guarded(core.memory.add_fact, body.content, body.source, "user", 1.0, True)
+        owner = guarded(core.office.resolve, body.owner) if body.owner else None
+        expires = time.time() + body.short_term_hours * 3600 if body.short_term_hours else None
+        memory_type = "short" if expires else body.memory_type
+        fact_id = guarded(core.memory.add_fact, body.content, body.source, "user", 1.0, True, memory_type,
+                          body.scope, owner, expires, "panel")
         core.memory.event("hafiza", "panel bilgisi", f"#{fact_id}")
-        return {"id": fact_id}
+        return {"id": fact_id, "conflicts": core.memory.query(
+            "SELECT * FROM fact_conflicts WHERE status='open' AND (fact_a=? OR fact_b=?)", (fact_id, fact_id))}
+
+    @app.put("/api/memory/facts/{fact_id}")
+    def update_fact(fact_id: int, body: FactUpdateIn):
+        return {"id": guarded(core.memory.update_fact, fact_id, body.content, body.source)}
+
+    @app.get("/api/memory/facts/{fact_id}/history")
+    def fact_history(fact_id: int):
+        return core.memory.fact_history(fact_id)
+
+    @app.get("/api/memory/conflicts")
+    def conflicts(status: str = "open"):
+        return core.memory.conflicts(status)
+
+    @app.post("/api/memory/conflicts/{conflict_id}")
+    def resolve_conflict(conflict_id: int, body: ConflictIn):
+        return guarded(core.memory.resolve_conflict, conflict_id, body.keep)
+
+    @app.get("/api/memory/stats")
+    def memory_stats():
+        return {"by_scope": core.memory.query("SELECT scope, owner, count(*) AS n FROM facts WHERE active=1 "
+                                              "GROUP BY scope, owner"),
+                "by_type": core.memory.query("SELECT memory_type, count(*) AS n FROM facts WHERE active=1 "
+                                             "GROUP BY memory_type"),
+                "counts": core.memory.counts()}
 
     @app.delete("/api/memory/facts/{fact_id}")
     def delete_fact(fact_id: int):
@@ -239,6 +362,33 @@ def create_app(core, on_shutdown=None) -> FastAPI:
             raise HTTPException(404, "Bilinmeyen işlem")
         return guarded(actions[action], skill_id)
 
+    @app.post("/api/academy/documents")
+    def document(body: DocumentIn):
+        employee = guarded(core.office.resolve, body.employee) if body.employee else None
+        return guarded(core.academy.ingest_document, body.filename, body.content, body.topic, employee)
+
+    @app.post("/api/academy/research")
+    def research(body: ResearchIn):
+        employee = guarded(core.office.resolve, body.employee) if body.employee else "berna"
+        return guarded(core.agent.run_tool, "web_arastir", {"konu": body.topic, "uzman": employee}, "akademi")
+
+    @app.get("/api/academy/programs")
+    def programs():
+        return core.academy.programs()
+
+    @app.post("/api/academy/programs")
+    def create_program(body: ProgramIn):
+        employee = guarded(core.office.resolve, body.employee)
+        return guarded(core.academy.create_program, employee, body.topic, body.goal)
+
+    @app.post("/api/academy/programs/{program_id}/status")
+    def program_status(program_id: int, body: StatusIn):
+        return guarded(core.academy.set_program_status, program_id, body.status)
+
+    @app.post("/api/academy/improve")
+    def improve():
+        return guarded(core.academy.propose_improvements, 3)
+
     @app.get("/api/reports/daily")
     def daily():
         return core.academy.daily_report()
@@ -289,11 +439,16 @@ def create_app(core, on_shutdown=None) -> FastAPI:
 
     @app.post("/api/approvals/{approval_id}")
     def decide(approval_id: int, body: DecisionIn):
-        return guarded(core.guardian.decide_approval, approval_id, body.approve)
+        result = guarded(core.guardian.decide_approval, approval_id, body.approve)
+        if not body.approve:
+            core.tasks.approval_finished(approval_id, False, "Kullanıcı onay vermedi")
+        return result
 
     @app.post("/api/approvals/{approval_id}/execute")
     def execute(approval_id: int):
-        return guarded(core.agent.execute_approval, approval_id)
+        result = guarded(core.agent.execute_approval, approval_id)
+        core.tasks.approval_finished(approval_id, result["status"] == "done", result["output"])
+        return result
 
     # -- ofis ve bakım --------------------------------------------------------------
     @app.get("/api/office")
@@ -303,6 +458,67 @@ def create_app(core, on_shutdown=None) -> FastAPI:
     @app.post("/api/office/{employee_id}/ask")
     def ask(employee_id: str, body: AskIn):
         return guarded(core.agent.chat, body.message, None, employee_id)
+
+    @app.get("/api/office/state")
+    def office_state():
+        jobs = core.memory.query("SELECT id, title, status, assignee, priority FROM jobs WHERE parent_id IS NULL "
+                                 "ORDER BY CASE WHEN status IN ('running','queued','waiting_approval','paused') THEN 0 "
+                                 "ELSE 1 END, id DESC LIMIT 6")
+        meeting = core.memory.one("SELECT id, topic, status FROM meetings WHERE status IN ('running','planned') "
+                                  "ORDER BY id DESC LIMIT 1")
+        res = core.guardian.resources()
+        return {"characters": core.states.snapshot(), "jobs": jobs, "meeting": meeting,
+                "engine": {"state": core.engine.status()["state"], "model": core.engine.model_file},
+                "resources": {"alodbe_gb": round(res["alodbe_ram_bytes"] / 1024 ** 3, 2),
+                              "budget_gb": round(res["alodbe_ram_budget_bytes"] / 1024 ** 3, 1),
+                              "system_percent": res["system_ram_percent"], "cpu_percent": res["cpu_percent"]}}
+
+    @app.get("/api/employees")
+    def employees():
+        perf = {row["employee"]: row for row in core.academy.performance(core.office)}
+        states = {row["employee"]: row for row in core.states.snapshot()}
+        result = []
+        for e in core.office.status()["employees"]:
+            facts = core.memory.one("SELECT count(*) AS n FROM facts WHERE active=1 AND scope='employee' AND owner=?",
+                                    (e["id"],))["n"]
+            result.append(e | {"performance": perf[e["id"]], "state": states[e["id"]], "expert_facts": facts})
+        return result
+
+    @app.get("/api/performance")
+    def performance():
+        return core.academy.performance(core.office)
+
+    @app.get("/api/meetings")
+    def meetings():
+        return core.meetings.meetings()
+
+    @app.post("/api/meetings")
+    def create_meeting(body: MeetingIn):
+        meeting = guarded(core.meetings.create, body.topic, body.participants, body.organizer)
+        return guarded(core.meetings.start, meeting["id"])
+
+    @app.get("/api/meetings/{meeting_id}")
+    def get_meeting(meeting_id: int):
+        return guarded(core.meetings.meeting, meeting_id)
+
+    @app.get("/api/voice")
+    def voice_status():
+        return voice.status(core.config)
+
+    @app.get("/api/logs")
+    def logs(name: str = "alodbe", lines: int = 200):
+        if name not in LOG_FILES:
+            raise HTTPException(404, "Bilinmeyen günlük")
+        path = core.config.data_dir / "logs" / LOG_FILES[name]
+        if not path.exists():
+            return {"name": name, "lines": []}
+        lines = max(10, min(int(lines), 1000))
+        with path.open("rb") as handle:
+            handle.seek(0, 2)
+            size = handle.tell()
+            handle.seek(max(0, size - 256 * 1024))
+            text = handle.read().decode("utf-8", "replace")
+        return {"name": name, "lines": text.splitlines()[-lines:]}
 
     @app.post("/api/backup")
     def backup():

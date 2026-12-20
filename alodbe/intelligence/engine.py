@@ -63,6 +63,7 @@ class LlamaEngine:
         self.requests = 0
         self.total_latency_ms = 0
         self._flags: set[str] | None = None
+        self.threads_used: int | None = None
         self._stop = threading.Event()
         self._watchdog = threading.Thread(target=self._idle_loop, name="alodbe-idle", daemon=True)
         self._watchdog.start()
@@ -104,10 +105,23 @@ class LlamaEngine:
                 raise EngineError(f"llama-server çalıştırılamadı: {exc}") from exc
         return self._flags
 
+    def dynamic_threads(self) -> int:
+        """Dinamik CPU yönetimi: yapılandırılan iş parçacığı sayısı üst sınırdır; diğer servisler (ör. trading
+        botları) çekirdekleri meşgul ediyorsa model daha az iş parçacığıyla başlatılır (en az 2)."""
+        configured = int(self.settings["threads"])
+        try:
+            import psutil
+            per_cpu = psutil.cpu_percent(interval=0.3, percpu=True)
+        except Exception:
+            return configured
+        idle = sum(1 for value in per_cpu if value < 50)
+        return max(2, min(configured, idle))
+
     def command(self, model_path: Path, port: int) -> list[str]:
         flags = self.supported_flags()
+        self.threads_used = self.dynamic_threads()
         cmd = [str(self.server_path), "-m", str(model_path), "-c", str(self.settings["context"]),
-               "-t", str(self.settings["threads"]), "--host", "127.0.0.1", "--port", str(port), "-np", "1"]
+               "-t", str(self.threads_used), "--host", "127.0.0.1", "--port", str(port), "-np", "1"]
         # Ağırlıklar özel belleğe yüklenir: Job Object bütçesi gerçek kullanımı kapsar.
         if "--load-mode" in flags:
             cmd += ["--load-mode", "none"]
@@ -133,7 +147,7 @@ class LlamaEngine:
             "state": self.state if self.runtime_available() else "runtime_missing",
             "runtime": str(self.server_path), "runtime_available": self.runtime_available(),
             "model": self.model_file, "default_model": self.default_model(), "pid": self.process.pid if alive else None,
-            "context": self.settings["context"], "threads": self.settings["threads"],
+            "context": self.settings["context"], "threads": self.settings["threads"], "threads_used": self.threads_used,
             "loaded_at": self.loaded_at, "last_used": self.last_used, "requests": self.requests,
             "avg_latency_ms": avg, "error": self.error,
             "idle_unload_minutes": self.settings["idle_unload_minutes"],
@@ -239,6 +253,7 @@ class LlamaEngine:
                 "max_tokens": int(max_tokens or self.settings["max_tokens"]),
                 "temperature": float(self.settings["temperature"] if temperature is None else temperature),
                 "chat_template_kwargs": {"enable_thinking": False},
+                "cache_prompt": True,  # ortak sistem istemi önbelleği: cevap süresini kısaltır
             }
             request = urllib.request.Request(
                 f"http://127.0.0.1:{self.port}/v1/chat/completions", data=json.dumps(body).encode(),

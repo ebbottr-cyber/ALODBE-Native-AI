@@ -22,6 +22,7 @@ class FakeEngine:
         self.calls: list[list[dict]] = []
         self.model_file = "sahte.gguf" if available else None
         self.settings = {"context": 4096}
+        self.fail_next = None
 
     def runtime_available(self):
         return self.available
@@ -31,6 +32,9 @@ class FakeEngine:
 
     def chat(self, messages, max_tokens=None, temperature=None):
         self.calls.append(messages)
+        if self.fail_next is not None:
+            exc, self.fail_next = self.fail_next, None
+            raise exc
         text = self.replies.pop(0) if self.replies else "Tamam."
         return {"text": text, "latency_ms": 5, "model": self.model_file, "finish_reason": "stop", "tokens": 3}
 
@@ -62,4 +66,20 @@ class TempRoot(unittest.TestCase):
     def make_core(self, **kwargs) -> Core:
         core = Core(self.load_config(), **kwargs)
         self.addCleanup(core.close)
+        return core
+
+    def fake_core(self, replies=None, available=True, internet=False, autonomous=False) -> Core:
+        """Gerçek Core; yalnızca dil modeli sahte motorla değiştirilir (birim testleri için)."""
+        extra = ""
+        if internet:
+            extra += "[internet]\nenabled = true\n"
+        if autonomous:
+            extra += "[autonomous]\nenabled = true\n"
+        if extra:
+            self.write_config(extra)
+        core = self.make_core()
+        core.engine.close()
+        engine = FakeEngine(replies, available)
+        for part in (core, core.academy, core.agent, core.tasks, core.meetings):
+            part.engine = engine
         return core

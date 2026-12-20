@@ -47,7 +47,7 @@ class WebTests(TempRoot):
     def test_health_and_security_headers(self):
         status, health, headers = self.request("GET", "/api/health")
         self.assertEqual(status, 200)
-        self.assertEqual(health["version"], "1.0.001")
+        self.assertEqual(health["version"], "1.1.0")
         self.assertEqual(health["memory_db"], "ok")
         self.assertEqual(health["model"]["state"], "runtime_missing")
         self.assertIn("default-src 'self'", headers["Content-Security-Policy"])
@@ -113,10 +113,11 @@ class WebTests(TempRoot):
 
     def test_status_reports_planned_modules_honestly(self):
         status = self.request("GET", "/api/status")[1]
-        self.assertEqual(status["voice"]["status"], "planned")
+        self.assertEqual(status["voice"]["status"], "partial")
+        self.assertEqual(status["voice"]["offline_stt"], "planned")
+        self.assertFalse(status["voice"]["browser_recognition_allowed"])
         self.assertIn("planned", status["modules"]["model_lab"])
-        self.assertIn("planned", status["modules"]["office"])
-        self.assertEqual(status["office"]["visual_office"], "planned")
+        self.assertEqual(status["office"]["visual_office"], "active")
 
     def test_academy_and_backup_endpoints(self):
         status, item, _ = self.request("POST", "/api/academy/knowledge",
@@ -133,6 +134,68 @@ class WebTests(TempRoot):
         self.assertEqual(self.request("POST", "/api/modellab/export", {})[0], 400)
         self.assertEqual(self.request("POST", "/api/backup", {})[0], 200)
         self.assertEqual(len(self.request("GET", "/api/backups")[1]), 1)
+
+    def test_v11_office_and_task_endpoints(self):
+        status, state, _ = self.request("GET", "/api/office/state")
+        self.assertEqual(status, 200)
+        self.assertEqual(len(state["characters"]), 10)
+        self.assertEqual(state["resources"]["budget_gb"], 10.0)
+        status, staff, _ = self.request("GET", "/api/employees")
+        self.assertEqual([e["id"] for e in staff][:2], ["emre", "berfin"])
+        self.assertIn("performance", staff[0])
+        status, job, _ = self.request("POST", "/api/tasks", {"goal": "Haftalık rapor", "priority": 2})
+        self.assertEqual((status, job["status"]), (200, "queued"))
+        status, paused, _ = self.request("POST", f"/api/tasks/{job['id']}/pause")
+        self.assertEqual(paused["status"], "paused")
+        self.assertEqual(self.request("POST", f"/api/tasks/{job['id']}/explode")[0], 404)
+        self.assertEqual(self.request("POST", f"/api/tasks/{job['id']}/retry")[0], 400)
+        self.assertEqual(self.request("POST", "/api/tasks", {"goal": "x", "priority": 9})[0], 422)
+        status, listing, _ = self.request("GET", "/api/tasks")
+        self.assertEqual(listing["jobs"][0]["id"], job["id"])
+        self.assertEqual(self.request("GET", "/api/tasks/9999")[0], 404)
+
+    def test_v11_memory_endpoints(self):
+        status, a, _ = self.request("POST", "/api/memory/facts", {"content": "Depo kapasitesi 100 kutu",
+                                                                   "source": "kullanıcı"})
+        status, b, _ = self.request("POST", "/api/memory/facts", {"content": "Depo kapasitesi 120 kutu",
+                                                                   "source": "kullanıcı"})
+        self.assertEqual(len(b["conflicts"]), 1)
+        status, conflicts, _ = self.request("GET", "/api/memory/conflicts")
+        status, resolved, _ = self.request("POST", f"/api/memory/conflicts/{conflicts[0]['id']}", {"keep": b["id"]})
+        self.assertEqual(resolved["status"], "resolved")
+        status, upd, _ = self.request("PUT", f"/api/memory/facts/{b['id']}", {"content": "Depo kapasitesi 130 kutu",
+                                                                               "source": "düzeltme"})
+        status, history, _ = self.request("GET", f"/api/memory/facts/{upd['id']}/history")
+        self.assertEqual(len(history), 2)
+        status, own, _ = self.request("POST", "/api/memory/facts", {"content": "Arin notu", "source": "k",
+                                                                     "scope": "employee", "owner": "ARIN"})
+        self.assertEqual(status, 200)
+        self.assertEqual(self.request("POST", "/api/memory/facts", {"content": "x", "source": "k",
+                                                                    "scope": "employee", "owner": "yok"})[0], 404)
+        status, stats, _ = self.request("GET", "/api/memory/stats")
+        self.assertIn("by_scope", stats)
+        self.assertEqual(self.request("DELETE", f"/api/memory/facts/{own['id']}")[0], 200)
+
+    def test_v11_meetings_academy_logs_voice(self):
+        # Model yokken toplantı dürüstçe reddedilir (sahte konuşma üretilmez).
+        status, body, _ = self.request("POST", "/api/meetings", {"topic": "Plan", "participants": ["berna"]})
+        self.assertEqual(status, 400)
+        self.assertIn("dil modeli", body["detail"])
+        self.assertEqual(self.request("POST", "/api/meetings", {"topic": "Plan", "participants": ["berna"],
+                                                                "organizer": "orhan"})[0], 403)
+        status, doc, _ = self.request("POST", "/api/academy/documents", {"filename": "a.txt", "content": "Bilgi."})
+        self.assertEqual((status, doc["chunks"], doc["stored"]), (200, 1, 0))
+        status, prog, _ = self.request("POST", "/api/academy/programs", {"employee": "berna", "topic": "Python"})
+        self.assertEqual(prog["status"], "active")
+        status, research, _ = self.request("POST", "/api/academy/research", {"topic": "Ankara"})
+        self.assertEqual((status, research["status"]), (200, "denied"))  # internet kapalı: araç reddedilir
+        self.assertEqual(self.request("GET", "/api/logs?name=alodbe")[0], 200)
+        self.assertEqual(self.request("GET", "/api/logs?name=../../x")[0], 404)
+        status, voice, _ = self.request("GET", "/api/voice")
+        self.assertEqual(voice["wake_word"], "alodbe")
+        self.assertEqual(self.request("POST", "/api/corrections", {"message_id": 999, "correct_answer": "x"})[0], 404)
+        status, perf, _ = self.request("GET", "/api/performance")
+        self.assertEqual(len(perf), 10)
 
 
 if __name__ == "__main__":

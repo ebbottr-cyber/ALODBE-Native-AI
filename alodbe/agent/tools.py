@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import ast
+import contextvars
 import datetime as dt
 import operator
 import urllib.request
@@ -12,6 +13,9 @@ from typing import Callable
 from ..guardian.rules import Action, Decision
 
 MAX_FILE_BYTES = 256 * 1024
+# Aracı çalıştıran karakter; hafıza yetki kontrolü bu değere göre backend'de yapılır.
+CURRENT_EMPLOYEE: contextvars.ContextVar[str | None] = contextvars.ContextVar("alodbe_employee", default=None)
+MANAGERS = ("emre", "berfin")
 
 
 @dataclass
@@ -123,15 +127,23 @@ def fetch_url(args: dict) -> str:
         return resp.read(MAX_FILE_BYTES).decode("utf-8", "replace")
 
 
-def build_tools(memory, workspace: Workspace) -> dict[str, Tool]:
+def build_tools(memory, workspace: Workspace, academy=None) -> dict[str, Tool]:
     def search(args):
-        rows = memory.search(str(args.get("sorgu", "")), limit=5)
-        return "\n".join(f"[#{r['id']}] {r['content']} (kaynak: {r['source']})" for r in rows) or "Kayıt bulunamadı"
+        rows = memory.search(str(args.get("sorgu", "")), limit=5, employee=CURRENT_EMPLOYEE.get())
+        return "\n".join(f"[#{r['id']}] {r['content']} (kaynak: {r['source']}, güven {r['confidence']:.1f})"
+                         for r in rows) or "Kayıt bulunamadı"
 
     def remember(args):
+        employee = CURRENT_EMPLOYEE.get()
+        # Uzmanlar kendi uzman hafızasına yazar; ortak ofis hafızasına yalnızca yöneticiler yazar.
+        if employee and employee not in MANAGERS:
+            scope, owner = "employee", employee
+        else:
+            scope, owner = "shared", None
         fact_id = memory.add_fact(str(args.get("bilgi", "")), str(args.get("kaynak", "") or "sohbet"),
-                                  "conversation", confidence=0.7)
-        return f"Hafızaya kaydedildi (#{fact_id})"
+                                  "conversation", confidence=0.6, scope=scope, owner=owner,
+                                  origin=f"araç: {employee or 'kullanıcı'}")
+        return f"Hafızaya kaydedildi (#{fact_id}, kapsam: {scope})"
 
     def clock(args):
         return dt.datetime.now().strftime("%d.%m.%Y %H:%M")
@@ -156,7 +168,11 @@ def build_tools(memory, workspace: Workspace) -> dict[str, Tool]:
         Tool("web_getir", "Bir web sayfasını getirir (internet açıksa ve onaylanırsa)", '{"url": "https://..."}',
              Action.NETWORK_FETCH, fetch_url),
     ]
+    if academy is not None:
+        tools.append(Tool("web_arastir", "Ücretsiz kaynaklarda (Vikipedi) konu araştırır; sonuçlar doğrulama bekler "
+                          "(internet açıksa ve onaylanırsa)", '{"konu": "...", "uzman": "berna"}',
+                          Action.NETWORK_FETCH, academy.web_research))
     return {tool.name: tool for tool in tools}
 
 
-__all__ = ["Tool", "ToolError", "Workspace", "build_tools", "safe_calculate", "Decision"]
+__all__ = ["Tool", "ToolError", "Workspace", "build_tools", "safe_calculate", "Decision", "CURRENT_EMPLOYEE"]

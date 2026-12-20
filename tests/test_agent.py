@@ -56,14 +56,7 @@ class WorkspaceTests(TempRoot):
 
 class AgentTests(TempRoot):
     def make(self, replies=None, available=True, internet=False):
-        if internet:
-            self.write_config("[internet]\nenabled = true\n")
-        core = self.make_core()
-        core.engine.close()
-        core.engine = FakeEngine(replies, available)
-        core.academy.engine = core.engine
-        core.agent = Agent(core.memory, core.guardian, core.engine, core.academy, core.tools, core.office)
-        return core
+        return self.fake_core(replies, available, internet)
 
     def test_honest_without_model(self):
         core = self.make(available=False)
@@ -79,7 +72,12 @@ class AgentTests(TempRoot):
         self.assertIn("Tercih kaydedildi", core.agent.chat("/tercih dil = Türkçe")["reply"])
         self.assertIn("dil: Türkçe", core.agent.chat("/tercihler")["reply"])
         self.assertIn("Bilinmeyen komut", core.agent.chat("/sil_her_seyi")["reply"])
-        self.assertIn("Görev planlama", core.agent.chat("/görev rapor yaz")["reply"])
+        reply = core.agent.chat("/görev rapor yaz")["reply"]
+        self.assertIn("kuyruğa alındı", reply)
+        core.tasks.run_next()
+        job = core.tasks.jobs()[0]
+        self.assertEqual(job["status"], "failed")
+        self.assertIn("dil modeli", job["error"])
 
     def test_learns_explicit_preference(self):
         core = self.make()
@@ -132,23 +130,27 @@ class AgentTests(TempRoot):
         self.assertEqual(core.agent.run_tool("web_getir", {"url": "https://example.com"})["status"], "approval")
 
     def test_plan_task(self):
-        core = self.make(["1. Bilgiyi bul\n2. Özetle", "Bilgi bulundu.", "Özet hazır."])
-        result = core.agent.run_task("Kısa bir özet hazırla")
-        self.assertEqual(result["status"], "done")
-        self.assertEqual(result["steps"], ["Bilgiyi bul", "Özetle"])
+        core = self.make(["1. [berna] Bilgiyi bul\n2. [orhany] Özetle", "Bilgi bulundu.", "Özet hazır.", "Rapor."])
+        job = core.tasks.submit("Kısa bir özet hazırla")
+        core.tasks.run_next()
+        job = core.tasks.job(job["id"])
+        self.assertEqual(job["status"], "done")
+        self.assertEqual([s["assignee"] for s in job["subtasks"]], ["berna", "orhany"])
         self.assertEqual(core.memory.lessons(1)[0]["kind"], "success")
 
     def test_task_blocked_by_approval(self):
-        core = self.make(["1. Dosyayı sil", '{"arac": "dosya_sil", "girdi": {"dosya": "z.txt"}}'])
+        core = self.make(["1. [efe] Dosyayı sil", '{"arac": "dosya_sil", "girdi": {"dosya": "z.txt"}}'])
         core.workspace.write({"dosya": "z.txt", "icerik": "x"})
-        result = core.agent.run_task("z.txt dosyasını temizle")
-        self.assertEqual(result["status"], "blocked")
+        job = core.tasks.submit("z.txt dosyasını temizle")
+        core.tasks.run_next()
+        self.assertEqual(core.tasks.job(job["id"])["status"], "waiting_approval")
         self.assertTrue((core.workspace.root / "z.txt").exists())
 
     def test_office_persona(self):
         core = self.make(["Bütçe planı hazır."])
-        core.agent.chat("Aylık bütçe", persona="finance")
-        self.assertIn("Finans", core.engine.calls[0][0]["content"])
+        result = core.agent.chat("Aylık bütçe", persona="finance")  # eski kimlik yeni karaktere eşlenir
+        self.assertEqual(result["persona"], "arin")
+        self.assertIn("ARIN", core.engine.calls[0][0]["content"])
         with self.assertRaises(KeyError):
             core.agent.chat("selam", persona="trader")
 

@@ -11,7 +11,7 @@ class ConfigTests(TempRoot):
         self.assertEqual(cfg.host, "127.0.0.1")
         self.assertEqual(cfg.port, 8765)
         self.assertEqual(cfg.model["context"], 4096)
-        self.assertEqual(cfg.ram_budget_bytes, 12 * 1024 ** 3)
+        self.assertEqual(cfg.ram_budget_bytes, 10 * 1024 ** 3)
         self.assertEqual(cfg.system_ram_limit_percent, 85)
         self.assertFalse(cfg.internet_enabled)
         self.assertFalse(cfg.autonomous_enabled)
@@ -23,8 +23,8 @@ class ConfigTests(TempRoot):
         with self.assertRaises(config_mod.ConfigError):
             self.load_config()
 
-    def test_ram_budget_cannot_exceed_12gb(self):
-        self.write_config("[guardian]\nram_budget_gb = 16\n")
+    def test_ram_budget_cannot_exceed_10gb(self):
+        self.write_config("[guardian]\nram_budget_gb = 12\n")
         with self.assertRaises(config_mod.ConfigError):
             self.load_config()
 
@@ -45,6 +45,18 @@ class ConfigTests(TempRoot):
         self.write_config("[trading]\nenabled = true\n")
         with self.assertRaises(config_mod.ConfigError):
             self.load_config()
+
+    def test_upgrade_config_tightens_only(self):
+        self.write_config("# eski\n[guardian]\nram_budget_gb = 12  # yorum\nsystem_ram_limit_percent = 80\n")
+        path = self.tmp / "config" / "alodbe.toml"
+        self.assertEqual(config_mod.upgrade_file(path), ["guardian.ram_budget_gb 12 -> 10"])
+        text = path.read_text(encoding="utf-8")
+        self.assertIn("# yorum", text)
+        self.assertIn("system_ram_limit_percent = 80", text)
+        self.assertEqual(self.load_config().ram_budget_bytes, 10 * 1024 ** 3)
+        self.write_config("[guardian]\nram_budget_gb = 6\n")
+        self.assertEqual(config_mod.upgrade_file(path), [])  # daha sıkı değer gevşetilmez
+        self.assertEqual(self.load_config().ram_budget_bytes, 6 * 1024 ** 3)
 
     def test_bool_type_enforced(self):
         self.write_config('[internet]\nenabled = "evet"\n')

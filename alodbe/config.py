@@ -1,6 +1,6 @@
 """Yapılandırma: config/alodbe.toml okunur, bilinmeyen anahtar ve sınır dışı değer reddedilir.
 
-Güvenlik sınırları (12 GB RAM bütçesi, %85 sistem RAM eşiği, tek model/tek çıkarım) burada
+Güvenlik sınırları (10 GB RAM bütçesi, %85 sistem RAM eşiği, tek model/tek çıkarım) burada
 yalnızca aşağı yönde ayarlanabilir; yukarı yönde değer verilirse ALODBE başlamaz.
 """
 from __future__ import annotations
@@ -10,7 +10,7 @@ import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
 
-HARD_RAM_BUDGET_GB = 12.0
+HARD_RAM_BUDGET_GB = 10.0
 HARD_SYSTEM_RAM_PERCENT = 85.0
 ALLOWED_CONTEXTS = (2048, 4096, 8192)
 
@@ -30,6 +30,8 @@ DEFAULTS: dict[str, dict] = {
     "guardian": {"ram_budget_gb": HARD_RAM_BUDGET_GB, "system_ram_limit_percent": HARD_SYSTEM_RAM_PERCENT},
     "internet": {"enabled": False},
     "autonomous": {"enabled": False, "daily_report_hour": 23},
+    "tasks": {"max_attempts": 2, "retry_delay_seconds": 60},
+    "voice": {"browser_recognition": False, "wake_word": "alodbe"},
     "backup": {"hour": 3, "keep": 14},
 }
 
@@ -127,6 +129,12 @@ def load(path: Path | None = None, root: Path | None = None) -> Config:
     report_hour = _number(cfg["autonomous"]["daily_report_hour"], "autonomous.daily_report_hour", 0, 23, int)
     backup_hour = _number(cfg["backup"]["hour"], "backup.hour", 0, 23, int)
     keep = _number(cfg["backup"]["keep"], "backup.keep", 1, 365, int)
+    _number(cfg["tasks"]["max_attempts"], "tasks.max_attempts", 1, 5, int)
+    _number(cfg["tasks"]["retry_delay_seconds"], "tasks.retry_delay_seconds", 5, 3600, int)
+    if not isinstance(cfg["voice"]["browser_recognition"], bool):
+        raise ConfigError("voice.browser_recognition true veya false olmalı")
+    if not isinstance(cfg["voice"]["wake_word"], str) or not cfg["voice"]["wake_word"].strip():
+        raise ConfigError("voice.wake_word boş olamaz")
 
     exe = "llama-server.exe" if os.name == "nt" else "llama-server"
     llama = cfg["runtime"]["llama_server"]
@@ -142,3 +150,25 @@ def load(path: Path | None = None, root: Path | None = None) -> Config:
         autonomous_enabled=cfg["autonomous"]["enabled"], daily_report_hour=report_hour,
         backup_hour=backup_hour, backup_keep=keep, source=path if path.exists() else None, raw=cfg,
     )
+
+
+def upgrade_file(path: Path) -> list[str]:
+    """Eski sürüm yapılandırmasını yeni sınırlara getirir; yalnızca sıkılaştırır, asla gevşetmez.
+
+    V1.0.001 -> V1.1.0: RAM bütçesi üst sınırı 12 GB'tan 10 GB'a indi. Daha yüksek değer 10'a çekilir.
+    Dosyanın geri kalanı (yorumlar dahil) korunur. Değişiklik listesi döner.
+    """
+    import re
+    path = Path(path)
+    if not path.exists():
+        return []
+    text = path.read_text(encoding="utf-8-sig")
+    changes = []
+    match = re.search(r"(?m)^(\s*ram_budget_gb\s*=\s*)([0-9.]+)", text)
+    if match and float(match.group(2)) > HARD_RAM_BUDGET_GB:
+        text = text[:match.start(2)] + str(int(HARD_RAM_BUDGET_GB)) + text[match.end(2):]
+        changes.append(f"guardian.ram_budget_gb {match.group(2)} -> {int(HARD_RAM_BUDGET_GB)}")
+    text = text.replace("en fazla 12 GB RAM", "en fazla 10 GB RAM")
+    if changes:
+        path.write_text(text, encoding="utf-8")
+    return changes

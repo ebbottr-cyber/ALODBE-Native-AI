@@ -9,6 +9,8 @@
   python -m alodbe backup           Yedek alır
   python -m alodbe report           Günlük gelişim raporu
   python -m alodbe rules-digest     Güvenlik kuralları özetini yazar
+  python -m alodbe migrate          Veritabanı şemasını günceller ve bütünlük/sayım raporu verir (JSON)
+  python -m alodbe upgrade-config   Yapılandırmayı yeni sürüm sınırlarına getirir (yalnızca sıkılaştırır)
 """
 from __future__ import annotations
 
@@ -137,6 +139,29 @@ def cmd_rules_digest(args):
     return 0
 
 
+def cmd_migrate(args):
+    from .memory.store import Memory, SCHEMA_VERSION
+    cfg = config_module.load(args.config, args.root)
+    memory = Memory(cfg.database)
+    try:
+        report = {"schema": memory.one("PRAGMA user_version")["user_version"], "expected": SCHEMA_VERSION,
+                  "migrated_from": memory.migrated_from, "integrity": memory.one("PRAGMA integrity_check")["integrity_check"],
+                  "counts": memory.counts()}
+    finally:
+        memory.close()
+    print(json.dumps(report, ensure_ascii=False))
+    return 0 if report["integrity"] == "ok" and report["schema"] == SCHEMA_VERSION else 1
+
+
+def cmd_upgrade_config(args):
+    cfg_path = config_module.Path(args.config) if args.config else \
+        config_module.Path(args.root or ".").resolve() / "config" / "alodbe.toml"
+    changes = config_module.upgrade_file(cfg_path)
+    config_module.load(args.config, args.root)  # doğrulama
+    print(json.dumps({"file": str(cfg_path), "changes": changes}, ensure_ascii=False))
+    return 0
+
+
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog="alodbe", description=f"ALODBE Native AI {VERSION}")
     parser.add_argument("--root", default=None, help="Kurulum kökü (varsayılan: ALODBE_ROOT veya çalışma klasörü)")
@@ -157,6 +182,8 @@ def main(argv=None) -> int:
     backup.set_defaults(func=cmd_backup)
     sub.add_parser("report").set_defaults(func=cmd_report)
     sub.add_parser("rules-digest").set_defaults(func=cmd_rules_digest)
+    sub.add_parser("migrate").set_defaults(func=cmd_migrate)
+    sub.add_parser("upgrade-config").set_defaults(func=cmd_upgrade_config)
     args = parser.parse_args(argv)
     try:
         return args.func(args) or 0

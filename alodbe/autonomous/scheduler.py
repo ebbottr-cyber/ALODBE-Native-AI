@@ -51,6 +51,8 @@ class Scheduler:
     def tick(self, now: dt.datetime | None = None) -> list[str]:
         ran = []
         try:
+            if self.memory.expire_short_term():
+                ran.append("short_term_expiry")
             if self.due("last_backup", self.config.backup_hour, now):
                 self.guardian.check_new_task()
                 path = create_backup(self.memory, self.config, "auto")
@@ -61,6 +63,14 @@ class Scheduler:
                 self.academy.daily_report()
                 self.memory.set_maintenance("last_report", str(time.time()))
                 ran.append("daily_report")
+            engine = getattr(self.academy, "engine", None)
+            if self.config.autonomous_enabled and engine is not None and engine.runtime_available() and \
+                    engine.default_model() and self.due("last_improve", self.config.daily_report_hour, now):
+                self.guardian.check_new_task()
+                self.memory.set_maintenance("last_improve", str(time.time()))
+                proposals = self.academy.propose_improvements(limit=2)
+                self.memory.event("beceri", "kendi kendini geliştirme", {"oneri": len(proposals)})
+                ran.append("self_improvement")
         except Exception as exc:  # Zamanlayıcı ana süreci düşürmemeli.
             log.warning("Zamanlanmış görev çalışmadı: %s", exc)
             self.memory.guardian_event("scheduler_error", str(exc))
@@ -72,6 +82,9 @@ class Scheduler:
         return {"autonomous_enabled": self.config.autonomous_enabled,
                 "jobs": [{"name": "backup", "always_on": True, "hour": self.config.backup_hour},
                          {"name": "daily_report", "always_on": False, "enabled": self.config.autonomous_enabled,
-                          "hour": self.config.daily_report_hour}],
+                          "hour": self.config.daily_report_hour},
+                         {"name": "self_improvement", "always_on": False, "enabled": self.config.autonomous_enabled,
+                          "hour": self.config.daily_report_hour, "note": "yalnızca taslak beceri önerir; onay gerekir"},
+                         {"name": "short_term_expiry", "always_on": True}],
                 "last_backup": self.memory.get_maintenance("last_backup"),
                 "last_report": self.memory.get_maintenance("last_report")}

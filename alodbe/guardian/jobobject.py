@@ -1,7 +1,7 @@
 """Windows Job Object ile süreç ağacı bellek sınırı.
 
 ALODBE ana süreci kendini bir Job Object'e atar. Sonradan başlatılan llama-server alt süreci
-de aynı işe girer; işin toplam commit belleği RAM bütçesiyle (en fazla 12 GB) sınırlanır.
+de aynı işe girer; işin toplam commit belleği RAM bütçesiyle (en fazla 10 GB) sınırlanır.
 Ana süreç kapanınca KILL_ON_JOB_CLOSE alt süreçleri de sonlandırır. Windows dışında bu modül
 'desteklenmiyor' durumunu döndürür ve hiçbir şey yapmaz.
 """

@@ -11,13 +11,16 @@ from .academy.academy import Academy
 from .agent.agent import Agent
 from .agent.tools import Workspace, build_tools
 from .autonomous.scheduler import Scheduler
+from .autonomous.tasks import TaskManager
 from .config import Config
 from .guardian.guardian import Guardian
 from .intelligence.catalog import Downloader
 from .intelligence.engine import LlamaEngine
 from .memory.store import Memory
 from .modellab import datasets
+from .office.meetings import MeetingManager
 from .office.registry import Office
+from .office.state import StateTracker
 
 log = logging.getLogger("alodbe")
 
@@ -57,19 +60,28 @@ class Core:
             raise RuntimeError(f"Job Object bellek sınırı uygulanamadı: {self.guardian.job.error}")
         self.engine = LlamaEngine(config, self.guardian)
         self.office = Office()
+        self.states = StateTracker(self.memory, self.office)
         self.academy = Academy(self.memory, self.engine, config.data_dir / "reports")
+        self.academy.office = self.office
         self.workspace = Workspace(config.workspace)
-        self.tools = build_tools(self.memory, self.workspace)
-        self.agent = Agent(self.memory, self.guardian, self.engine, self.academy, self.tools, self.office)
+        self.tools = build_tools(self.memory, self.workspace, self.academy)
+        self.agent = Agent(self.memory, self.guardian, self.engine, self.academy, self.tools, self.office, self.states)
+        self.tasks = TaskManager(self.memory, self.guardian, self.engine, self.office, self.agent, self.academy,
+                                 self.states, config)
+        self.agent.tasks = self.tasks
+        self.meetings = MeetingManager(self.memory, self.engine, self.office, self.states)
         self.scheduler = Scheduler(self.memory, config, self.academy, self.guardian)
+        self.scheduler.office = self.office
         self.downloader = Downloader(config.models_dir)
         self.memory.event("sistem", "başlangıç", {"surum": VERSION})
 
     def start_background(self):
         self.scheduler.start()
+        self.tasks.start()
 
     def close(self):
         self.scheduler.stop()
+        self.tasks.stop()
         self.engine.close()
         self.memory.close()
 
@@ -94,10 +106,12 @@ class Core:
 
     def modules(self) -> dict:
         return {
-            "core": "active", "intelligence": "active", "memory": "active", "agent": "active",
-            "academy": "active", "guardian": "active", "web": "active",
+            "core": "active", "intelligence": "active", "memory": "active (v2: kapsam, çelişki, düzeltme)",
+            "agent": "active", "academy": "active", "guardian": "active", "web": "active",
+            "tasks": "active (kuyruk, uzman dağıtımı, yeniden deneme)",
             "model_lab": "dataset_export_only (fine-tuning planned)",
-            "autonomous": "enabled" if self.config.autonomous_enabled else "disabled (backup maintenance always on)",
-            "voice": voice.status()["status"], "office": "personas active; 3D office planned",
+            "autonomous": "enabled" if self.config.autonomous_enabled else
+                          "disabled (kullanıcı görevleri ve bakım yedeği çalışır; kendi başlattığı görevler kapalı)",
+            "voice": voice.status()["status"], "office": "active (10 karakter, 3D ofis tarayıcıda)",
             "datasets": datasets.status(self.memory)["verified_pairs"],
         }

@@ -1,5 +1,5 @@
-# ALODBE Native AI V1.0.001 yapılandırması
-# Güvenlik sınırları yalnızca aşağı yönde değiştirilebilir (en fazla 12 GB RAM, en fazla %85 sistem RAM).
+# ALODBE Native AI V1.1.0 yapılandırması
+# Güvenlik sınırları yalnızca aşağı yönde değiştirilebilir (en fazla 10 GB RAM, en fazla %85 sistem RAM).
 
 [server]
 host = "127.0.0.1"   # Panel yalnızca bu makineden açılır
@@ -19,7 +19,7 @@ request_timeout_seconds = 240
 llama_server = ""            # Boşsa runtime\llama\llama-server.exe
 
 [guardian]
-ram_budget_gb = 12
+ram_budget_gb = 10
 system_ram_limit_percent = 85
 
 [internet]
@@ -28,6 +28,14 @@ enabled = false              # ALODBE'nin kendi internet erişimi (açıkken de 
 [autonomous]
 enabled = false              # Otonom günlük rapor görevi
 daily_report_hour = 23
+
+[tasks]
+max_attempts = 2             # Geçici hatada (meşgul/zaman aşımı) en fazla deneme
+retry_delay_seconds = 60
+
+[voice]
+browser_recognition = false  # Tarayıcı konuşma tanıma (Chrome/Edge sesi buluta gönderebilir; açık onay gerekir)
+wake_word = "alodbe"
 
 [backup]
 hour = 3                     # Günlük otomatik yedek saati (her zaman açık)

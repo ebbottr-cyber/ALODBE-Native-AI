@@ -19,7 +19,8 @@ class AcademyTests(TempRoot):
         self.core = self.make_core()
         self.core.engine.close()
         self.engine = FakeEngine()
-        self.core.academy.engine = self.engine
+        for part in (self.core.academy, self.core.agent, self.core.tasks):
+            part.engine = self.engine
         self.academy = self.core.academy
         self.memory = self.core.memory
 
@@ -185,11 +186,14 @@ class TextTests(TempRoot):
         self.assertLess(score_answer(prompt, "The capital is Istanbul.")["score"], 0.3)
         self.assertEqual(score_answer(prompt, "<think>x</think> Ankara")["score"], 0.0)
 
-    def test_office_has_eight_employees_sharing_one_model(self):
+    def test_office_has_ten_characters_sharing_one_model(self):
         status = Office().status()
-        self.assertEqual(len(status["employees"]), 8)
+        self.assertEqual(len(status["employees"]), 10)
+        genders = [e["gender"] for e in status["employees"]]
+        self.assertEqual((genders.count("kadın"), genders.count("erkek")), (5, 5))
+        self.assertEqual(len({e["color"] for e in status["employees"]}), 10)
         self.assertTrue(status["shared_model"])
-        self.assertEqual(status["visual_office"], "planned")
+        self.assertEqual(status["managers"], ["emre", "berfin"])
 
 
 if __name__ == "__main__":
