@@ -47,6 +47,9 @@ def compare(before: dict, after: dict) -> list[str]:
 
 
 def main(argv: list[str]) -> int:
+    # Windows'ta yönlendirilmiş çıktı ANSI kod sayfası kullanır; JSON ASCII kaçışlı yazılır (Türkçe karakter çökmesi olmaz).
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(errors="backslashreplace")
     if not argv:
         print(__doc__)
         return 2
@@ -54,9 +57,9 @@ def main(argv: list[str]) -> int:
     if len(argv) >= 3 and argv[1] == "--compare":
         before = json.loads(Path(argv[2]).read_text(encoding="utf-8-sig"))
         report["problems"] = compare(before, report)
-        print(json.dumps(report, ensure_ascii=False))
+        print(json.dumps(report))
         return 1 if report["problems"] else 0
-    print(json.dumps(report, ensure_ascii=False))
+    print(json.dumps(report))
     return 0 if report["integrity"] == "ok" else 1
 
 

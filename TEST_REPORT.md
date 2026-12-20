@@ -1,4 +1,4 @@
-# Test raporu — ALODBE-Native-AI V1.1.0
+# Test raporu — ALODBE-Native-AI V1.1.1
 
 Tarih: 2026-12-20. Bu rapordaki sonuçlar gerçekten çalıştırılmış testlerin sonuçlarıdır.
 Çalıştırılamayan testler **NOT_RUN** olarak işaretlidir.
@@ -20,7 +20,7 @@ Komut: `python -m unittest discover -s tests -t . -v`
 
 Gerçek motor testi için `ALODBE_TEST_LLAMA_SERVER` ve `ALODBE_TEST_GGUF` ortam değişkenleri verildi.
 
-**Sonuç: 109 test çalıştı. 108 PASS, 0 FAIL, 1 NOT_RUN** (NOT_RUN olan test Windows Job Object testidir).
+**Sonuç: 125 test çalıştı. 124 PASS, 0 FAIL, 1 NOT_RUN** (NOT_RUN olan test Windows Job Object testidir).
 
 | Dosya | Test sayısı | Kapsam |
 |---|---|---|
@@ -32,6 +32,7 @@ Gerçek motor testi için `ALODBE_TEST_LLAMA_SERVER` ve `ALODBE_TEST_GGUF` ortam
 | `test_engine.py` | 5 | **Gerçek llama-server ve GGUF** ile yükleme, çıkarım, bütçe ve boşaltma. |
 | `test_web.py` | 14 | Gerçek uvicorn: güvenlik başlıkları, Host, X-ALODBE ve Origin denetimleri. V1.1 uç noktaları ve 3D ofis statik dosyaları. |
 | `test_v11.py` | 24 | Ayrıntılar aşağıda. |
+| `test_remote.py` | 16 | Telefondan erişim (V1.1.1). Ayrıntılar aşağıda. |
 
 `test_v11.py` kapsamı:
 
@@ -68,11 +69,51 @@ Doğrulanan davranışlar:
 - **2D yedek görünüm:** WebGL kapalıyken 2D görünüm açılır ve tıklama ile sohbet çalışır.
 - **Konsol:** JavaScript hatası yok.
 
+## V1.1.0 Windows güncelleme hatası ve düzeltmesi
+
+Kullanıcının sunucusunda `update.ps1`, `test_update_steps_preserve_data` testinde durdu. Otomatik geri dönüş doğru çalıştı ve sürüm 1.0.001 veri kaybı olmadan geri yüklendi.
+
+- **Neden:** Windows'ta yönlendirilmiş Python çıktısı ANSI kod sayfasını kullanır. `db_check.py`, Türkçe karakterli JSON ("kayıt azaldı") yazarken çöktü.
+- **Yeniden üretme:** Linux'ta cp1252 çıktı benzetimiyle aynı hata alındı (`UnicodeEncodeError`).
+- **Düzeltme:** Makinenin okuduğu JSON çıktıları ASCII-kaçışlı yazılıyor. Ayrıca çıktı akışlarında `errors=backslashreplace` kullanılıyor.
+- **Doğrulama:** Aynı benzetimle düzeltilmiş sürüm doğru JSON üretti. Testte çıktının ASCII olduğu da denetleniyor.
+
+## Telefondan erişim testleri (V1.1.1)
+
+**Birim ve entegrasyon testleri (`test_remote.py`, 16 test, gerçek uvicorn).** Doğrulananlar:
+
+- **Şifre:** Özetleniyor ve doğrulanıyor. Kısa şifre reddediliyor.
+- **Adlar:** Yalnızca `.ts.net` adları kabul ediliyor. TOML enjeksiyonu reddediliyor.
+- **Yapılandırma:** Yazılırken geri kalanı (yorumlar dahil) korunuyor.
+- **Komut satırı:** Türkçe karakterli şifre standart girdiden bozulmadan okunuyor.
+- **Oturum:** Girişsiz istekte API 401 veriyor, sayfa `/login`'e yönlendiriyor. Çerez HttpOnly, Secure, SameSite=Strict ve 12 saat. Çıkıştan sonra oturum geçersiz oluyor; sahte çerez reddediliyor.
+- **Kilitlenme:** 5 hatalı denemeden sonra giriş 429 veriyor ve kilit süre dolunca açılıyor.
+- **Origin denetimi:** Uzaktan isteklerde yalnızca `https://<Tailscale adı>` kabul ediliyor.
+- **Reddedilen istekler:** Funnel istekleri, yabancı adlar ve yerel Host ile yönlendirilmiş istekler. Uzaktan erişim kapalıyken Tailscale adıyla hiçbir sayfa açılmıyor.
+- **Yerel erişim:** Şifresiz çalışmaya devam ediyor.
+
+**Telefon tarayıcı testi (`tests/e2e/remote_e2e.js`): 11 PASS, 0 FAIL.**
+
+Testte Pixel 7 benzetimi kullanıldı. Tarayıcı, `tailscale serve` gibi davranan bir HTTPS vekil (`tests/e2e/tailscale_like_proxy.py`) üzerinden bağlandı.
+
+Doğrulanan akış:
+1. Girişsiz açılınca giriş sayfasına yönlendirme.
+2. Yanlış şifrenin reddi.
+3. Doğru şifreyle giriş ve güvenli çerez.
+4. Telefonda 3D ofisin açılması (WebGL, düşük kalite).
+5. Karakterle sohbet.
+6. Güvenlik ekranında "Uzaktan" bağlantı bilgisi.
+7. Çıkış.
+
+Konsolda JavaScript hatası görülmedi.
+
+Not: Bu test ortamındaki tarayıcı, adla açılan yerel HTTPS bağlantılarını kesiyor. Bu yüzden tarayıcı vekile `https://127.0.0.1` ile bağlandı ve vekil Tailscale adını Host/Origin olarak iletti. Origin denetiminin kendisi birim testleriyle doğrulandı.
+
 ## PowerShell denetimleri
 
 | Denetim | Sonuç |
 |---|---|
-| Tüm `.ps1` dosyalarının (8 dosya, `update.ps1` dahil) ayrıştırıcı ile sözdizimi denetimi | PASS |
+| Tüm `.ps1` dosyalarının (9 dosya, `update.ps1` ve `remote-access.ps1` dahil) ayrıştırıcı ile sözdizimi denetimi | PASS |
 | `Resolve-InstallRoot` (InstallDir düzeltmesi): açık yol, betik klasörü, `ALODBE_ROOT`, varsayılan yol ve yabancı klasör reddi | PASS (pwsh 7, Linux) |
 | Paket `SHA256SUMS.txt` doğrulama döngüsü | PASS (paketleme bölümüne bakın) |
 
@@ -82,8 +123,8 @@ Paket ayrı bir boş klasöre açıldı ve aşağıdaki denetimler yapıldı.
 
 | Denetim | Sonuç |
 |---|---|
-| `SHA256SUMS.txt` (PowerShell `Get-FileHash`) | PASS. 87 dosya denetlendi, 0 uyuşmazlık. |
-| Açılmış paketin testleri, temiz venv ve `python -I` ile | PASS. 109 test çalıştı, 2 NOT_RUN. NOT_RUN olanlar: Windows Job Object testi ve gerçek motor testi (bu çalıştırmada model yolu verilmedi). |
+| `SHA256SUMS.txt` (PowerShell `Get-FileHash`) | PASS. 92 dosya denetlendi, 0 uyuşmazlık. |
+| Açılmış paketin testleri, temiz venv ve `python -I` ile | PASS. 125 test çalıştı, 2 NOT_RUN. NOT_RUN olanlar: Windows Job Object testi ve gerçek motor testi (bu çalıştırmada model yolu verilmedi). |
 | Windows tekerlekleriyle çevrimdışı kurulum çözümlemesi | PASS. 15 paket çözümlendi. Kullanılan seçenekler: `--platform win_amd64 --no-index --require-hashes`. |
 
 ## NOT_RUN (çalıştırılamadı)
@@ -97,6 +138,7 @@ Paket ayrı bir boş klasöre açıldı ve aşağıdaki denetimler yapıldı.
 | Gerçek mikrofon, SAPI Türkçe sesleri, "ALODBE" uyandırma kelimesi | Ses donanımı ve Windows yok. | Panel → Sesli asistan |
 | Vikipedi araştırması (gerçek internet) | Hazırlama ağında engelli. Uç nokta ve ret yolu test edildi. | `[network] internet = true`, ardından Akademi |
 | Gerçek GPU'suz Windows tarayıcısında 3D performansı | Ortam yok. SwiftShader ile çalıştı. | Kalite: düşük/orta |
+| `remote-access.ps1` ve gerçek Tailscale (`tailscale serve`, HTTPS sertifikası, gerçek telefon) | Hazırlama ortamında Tailscale ve Windows yok. Betik yalnızca sözdizimi denetiminden geçti. Tailscale davranışı test vekiliyle benzetildi. | `remote-access.ps1` çalıştırın, ardından adresi telefonda açın. |
 
 ## Tamamlanan ve eksik özellikler
 
@@ -114,6 +156,8 @@ Paket ayrı bir boş klasöre açıldı ve aşağıdaki denetimler yapıldı.
 - Güncelleme betiği ve veritabanı göçü
 - InstallDir düzeltmesi
 - URL güvenliği
+- Telefondan şifreli erişim (Tailscale), V1.1.1
+- Windows güncelleme hatası düzeltmesi, V1.1.1
 
 **Kısmi:**
 - **Sesli asistan:** Sesli cevap çalışıyor. Tarayıcı ses tanıma isteğe bağlı ve bulut kullanabilir.

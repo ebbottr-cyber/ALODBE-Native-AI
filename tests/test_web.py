@@ -7,6 +7,7 @@ import unittest
 
 import uvicorn
 
+from alodbe import VERSION
 from alodbe.intelligence.engine import free_port
 from alodbe.web.app import create_app
 from tests.helpers import TempRoot
@@ -47,7 +48,7 @@ class WebTests(TempRoot):
     def test_health_and_security_headers(self):
         status, health, headers = self.request("GET", "/api/health")
         self.assertEqual(status, 200)
-        self.assertEqual(health["version"], "1.1.0")
+        self.assertEqual(health["version"], VERSION)
         self.assertEqual(health["memory_db"], "ok")
         self.assertEqual(health["model"]["state"], "runtime_missing")
         self.assertIn("default-src 'self'", headers["Content-Security-Policy"])

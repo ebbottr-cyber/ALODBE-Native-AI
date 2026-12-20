@@ -1,5 +1,5 @@
 """Tarayıcı (Playwright) testi için yerel sunucu: gerçek Core + gerçek web uygulaması, yalnızca dil modeli
-sahte motordur (görev planı ve cevaplar belirlenimlidir). Kullanım: python -m tests.e2e.serve_fake PORT"""
+sahte motordur (görev planı ve cevaplar belirlenimlidir). Kullanım: python -m tests.e2e.serve_fake PORT [TS_ADI ŞİFRE]"""
 import shutil
 import sys
 import tempfile
@@ -30,7 +30,11 @@ def main():
     port = int(sys.argv[1])
     root = Path(tempfile.mkdtemp(prefix="alodbe-e2e-"))
     (root / "config").mkdir()
-    (root / "config" / "alodbe.toml").write_text(f"[server]\nport = {port}\n", encoding="utf-8")
+    text = f"[server]\nport = {port}\n"
+    if len(sys.argv) >= 4:  # uzaktan erişim testi: python -m tests.e2e.serve_fake PORT TAILSCALE_ADI ŞİFRE
+        from alodbe.web.remote import hash_password
+        text += f'[remote]\nenabled = true\nhosts = ["{sys.argv[2]}"]\npassword_hash = "{hash_password(sys.argv[3])}"\n'
+    (root / "config" / "alodbe.toml").write_text(text, encoding="utf-8")
     config = config_mod.load(root=root)
     core = Core(config)
     # Gerçek motor nesnesi kalır (durum/sağlık uçları gerçek); yalnızca metin üretimi betiklenir.

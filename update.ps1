@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    ALODBE-Native-AI güncelleme: V1.0.001 (veya V1.1.0) kurulumunu V1.1.0'a yükseltir; veriler korunur.
+    ALODBE-Native-AI güncelleme: V1.0.001 / V1.1.0 kurulumunu V1.1.1'e yükseltir; veriler korunur.
 
 .DESCRIPTION
     Kullanım (yönetici PowerShell, paketin açıldığı klasörde):
@@ -31,10 +31,10 @@ Set-StrictMode -Version 2.0
 $Package = if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Path }
 . (Join-Path $Package 'scripts\common.ps1')
 
-$Version = '1.1.0'
+$Version = '1.1.1'
 $Port = 8765
 $Stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
-$Supported = @('1.0.001', '1.1.0')
+$Supported = @('1.0.001', '1.1.0', '1.1.1')
 
 Write-Host ''
 Write-Host "ALODBE-Native-AI $Version güncellemesi" -ForegroundColor White
@@ -105,7 +105,7 @@ Copy-Item -LiteralPath $configFile -Destination $snap
 Copy-Item -LiteralPath (Join-Path $Root 'install.json') -Destination $snap
 $scriptSnap = Join-Path $snap 'scripts-root'
 New-Item -ItemType Directory -Force -Path (Join-Path $scriptSnap 'scripts') | Out-Null
-foreach ($script in @('start.ps1', 'stop.ps1', 'uninstall.ps1', 'backup.ps1', 'diagnose.ps1', 'update.ps1', 'scripts\common.ps1')) {
+foreach ($script in @('start.ps1', 'stop.ps1', 'uninstall.ps1', 'backup.ps1', 'diagnose.ps1', 'update.ps1', 'remote-access.ps1', 'scripts\common.ps1')) {
     $f = Join-Path $Root $script
     if (Test-Path -LiteralPath $f) { Copy-Item -LiteralPath $f -Destination (Join-Path $scriptSnap $script) }
 }
@@ -143,7 +143,7 @@ try {
         if (Test-Path -LiteralPath $src) { Copy-Item -LiteralPath $src -Destination $app -Recurse -Force }
     }
     Get-ChildItem -LiteralPath $app -Recurse -Directory -Filter '__pycache__' | Remove-Item -Recurse -Force
-    foreach ($script in @('start.ps1', 'stop.ps1', 'uninstall.ps1', 'backup.ps1', 'diagnose.ps1', 'update.ps1')) {
+    foreach ($script in @('start.ps1', 'stop.ps1', 'uninstall.ps1', 'backup.ps1', 'diagnose.ps1', 'update.ps1', 'remote-access.ps1')) {
         Copy-Item -LiteralPath (Join-Path $Package $script) -Destination $Root -Force
     }
     Copy-Item -LiteralPath (Join-Path $Package 'scripts\common.ps1') -Destination (Join-Path $Root 'scripts') -Force
@@ -250,8 +250,14 @@ try {
             $saved = Join-Path $scriptSnap $script
             if (Test-Path -LiteralPath $saved) { Copy-Item -LiteralPath $saved -Destination (Join-Path $Root $script) -Force }
         }
-        $newUpdate = Join-Path $Root 'update.ps1'
-        if (-not (Test-Path -LiteralPath (Join-Path $scriptSnap 'update.ps1')) -and (Test-Path -LiteralPath $newUpdate)) { Remove-Item -LiteralPath $newUpdate -Force }
+        # Önceki sürümde olmayan yeni betikler kaldırılır; olanlar eski hâline döner.
+        foreach ($script in @('update.ps1', 'remote-access.ps1')) {
+            $saved = Join-Path $scriptSnap $script
+            $current = Join-Path $Root $script
+            if (Test-Path -LiteralPath $saved) {
+                if ($script -ne 'update.ps1') { Copy-Item -LiteralPath $saved -Destination $current -Force }
+            } elseif (Test-Path -LiteralPath $current) { Remove-Item -LiteralPath $current -Force }
+        }
         Start-ScheduledTask -TaskName $script:TaskName
         $health = Wait-Health $Port 90
         if ($health) {

@@ -46,6 +46,7 @@ async function api(path, method = "GET", body) {
     options.body = JSON.stringify(body ?? {});
   }
   const response = await fetch(path, options);
+  if (response.status === 401) { location.href = "/login"; throw new Error("Giriş gerekli"); }
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
     const detail = Array.isArray(data.detail) ? data.detail.map((d) => d.msg).join("; ") : data.detail;
@@ -631,6 +632,11 @@ loaders.security = async () => {
   $("rules").replaceChildren(...g.rules.map((rule) => el("li", {}, rule)));
   $("rules-hash").textContent = "rules.py SHA256: " + g.rules_sha256 + " · İnternet: " + (g.internet_enabled ? "açık (onaylı)" : "kapalı");
   table("gevents", ["Zaman", "Tür", "Ayrıntı"], g.recent_events.map((e) => [fmtTime(e.created_at), e.kind, e.detail]));
+  const r = await api("/api/remote");
+  table("remote-info", ["Öğe", "Değer"], [["Durum", r.enabled ? "Açık" : "Kapalı"],
+    ["Adres", r.enabled && r.hosts.length ? r.hosts.map((h) => "https://" + h + ":8765").join(", ") : "—"],
+    ["Bu bağlantı", r.this_request_remote ? "Uzaktan (Tailscale, şifreli oturum)" : "Yerel (sunucunun kendisi)"],
+    ["Herkese açık internet (Funnel)", r.funnel]]);
   refreshHealth();
 };
 
@@ -649,6 +655,8 @@ $("log-refresh").addEventListener("click", () => run(null, loaders.logs));
 $("log-name").addEventListener("change", () => run(null, loaders.logs));
 $("backup-btn").addEventListener("click", (e) => run(e.target, async () => { const r = await api("/api/backup", "POST"); toast("Yedek: " + r.path); loaders.logs(); }));
 
+$("logout-btn").addEventListener("click", () => run(null, async () => { await api("/api/logout", "POST"); location.href = "/login"; }));
+
 // -- başlangıç -------------------------------------------------------------------------
 async function boot() {
   const info = await api("/api/office");
@@ -665,6 +673,7 @@ async function boot() {
     el("label", { class: "check" }, el("input", { type: "checkbox", value: e.id }), e.name)));
   $("speak-replies").checked = voice.speakReplies && localStorage.getItem("alodbe.voice.speak") === "yes";
   api("/api/voice").then((s) => voice.configure(s, employees)).catch(() => {});
+  api("/api/remote").then((r) => { if (r.this_request_remote) $("logout-btn").classList.remove("hidden"); }).catch(() => {});
   await initOffice();
 }
 boot().catch((err) => toast(err.message, true));

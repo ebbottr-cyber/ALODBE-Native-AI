@@ -33,6 +33,8 @@ DEFAULTS: dict[str, dict] = {
     "tasks": {"max_attempts": 2, "retry_delay_seconds": 60},
     "voice": {"browser_recognition": False, "wake_word": "alodbe"},
     "backup": {"hour": 3, "keep": 14},
+    # Telefondan erişim: yalnızca Tailscale (tailscale serve) üzerinden, şifreli. remote-access.ps1 ile ayarlanır.
+    "remote": {"enabled": False, "hosts": [], "password_hash": "", "session_hours": 12},
 }
 
 
@@ -136,6 +138,8 @@ def load(path: Path | None = None, root: Path | None = None) -> Config:
     if not isinstance(cfg["voice"]["wake_word"], str) or not cfg["voice"]["wake_word"].strip():
         raise ConfigError("voice.wake_word boş olamaz")
 
+    _check_remote(cfg["remote"])
+
     exe = "llama-server.exe" if os.name == "nt" else "llama-server"
     llama = cfg["runtime"]["llama_server"]
     llama_path = Path(llama) if llama else root / "runtime" / "llama" / exe
@@ -150,6 +154,58 @@ def load(path: Path | None = None, root: Path | None = None) -> Config:
         autonomous_enabled=cfg["autonomous"]["enabled"], daily_report_hour=report_hour,
         backup_hour=backup_hour, backup_keep=keep, source=path if path.exists() else None, raw=cfg,
     )
+
+
+def _check_remote(remote: dict) -> None:
+    from .web.remote import valid_hash, valid_remote_host
+    if not isinstance(remote["enabled"], bool):
+        raise ConfigError("remote.enabled true veya false olmalı")
+    hosts = remote["hosts"]
+    if not isinstance(hosts, list) or not all(isinstance(h, str) and valid_remote_host(h) for h in hosts):
+        raise ConfigError("remote.hosts yalnızca Tailscale adları (ör. sunucu.tailnet.ts.net) içerebilir")
+    _number(remote["session_hours"], "remote.session_hours", 1, 72, int)
+    if not isinstance(remote["password_hash"], str):
+        raise ConfigError("remote.password_hash metin olmalı")
+    if remote["enabled"]:
+        if not hosts:
+            raise ConfigError("remote.enabled = true için en az bir Tailscale adı gerekir (remote-access.ps1)")
+        if not valid_hash(remote["password_hash"]):
+            raise ConfigError("remote.enabled = true için geçerli bir şifre özeti gerekir (remote-access.ps1)")
+
+
+REMOTE_HEADER = "# --- Uzaktan erişim (remote-access.ps1 tarafından yazılır; elle değiştirmeyin) ---"
+
+
+def write_remote(path: Path, enabled: bool, hosts: list[str], password_hash: str, session_hours: int = 12) -> None:
+    """[remote] bölümünü yeniden yazar; dosyanın geri kalanı (yorumlar dahil) korunur. Sonuç yeniden doğrulanır."""
+    import re
+    from .web.remote import normalize_host, valid_hash, valid_remote_host
+    hosts = [normalize_host(h) for h in hosts]
+    if not all(valid_remote_host(h) for h in hosts):
+        raise ConfigError("Yalnızca Tailscale adları (ör. sunucu.tailnet.ts.net) kabul edilir")
+    if password_hash and not valid_hash(password_hash):
+        raise ConfigError("Geçersiz şifre özeti")
+    path = Path(path)
+    text = path.read_text(encoding="utf-8-sig") if path.exists() else ""
+    text = text.replace(REMOTE_HEADER + "\n", "")
+    kept, skipping = [], False
+    for line in text.splitlines():
+        header = re.match(r"^\s*\[([A-Za-z_]+)\]\s*(#.*)?$", line)
+        if header:
+            skipping = header.group(1) == "remote"
+        if not skipping:
+            kept.append(line)
+    text = "\n".join(kept).rstrip() + "\n"
+    quoted = ", ".join(f'"{h}"' for h in hosts)
+    block = (f"\n{REMOTE_HEADER}\n[remote]\nenabled = {'true' if enabled else 'false'}\nhosts = [{quoted}]\n"
+             f'password_hash = "{password_hash}"\nsession_hours = {int(session_hours)}\n')
+    candidate = text + block
+    values = tomllib.loads(candidate)
+    _merge(values)
+    _check_remote({**DEFAULTS["remote"], **values.get("remote", {})})
+    tmp = path.with_suffix(".toml.tmp")
+    tmp.write_text(candidate, encoding="utf-8")
+    tmp.replace(path)
 
 
 def upgrade_file(path: Path) -> list[str]:

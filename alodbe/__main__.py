@@ -149,7 +149,7 @@ def cmd_migrate(args):
                   "counts": memory.counts()}
     finally:
         memory.close()
-    print(json.dumps(report, ensure_ascii=False))
+    print(json.dumps(report))  # ASCII: Windows kod sayfasından bağımsız
     return 0 if report["integrity"] == "ok" and report["schema"] == SCHEMA_VERSION else 1
 
 
@@ -158,11 +158,39 @@ def cmd_upgrade_config(args):
         config_module.Path(args.root or ".").resolve() / "config" / "alodbe.toml"
     changes = config_module.upgrade_file(cfg_path)
     config_module.load(args.config, args.root)  # doğrulama
-    print(json.dumps({"file": str(cfg_path), "changes": changes}, ensure_ascii=False))
+    print(json.dumps({"file": str(cfg_path), "changes": changes}))  # ASCII: Windows kod sayfasından bağımsız
+    return 0
+
+
+def cmd_remote(args):
+    """Telefondan erişim ayarı. Şifre komut satırında değil, standart girdiden (tek satır) okunur."""
+    from .web.remote import hash_password
+    cfg_path = config_module.Path(args.config) if args.config else \
+        config_module.Path(args.root or ".").resolve() / "config" / "alodbe.toml"
+    current = config_module.load(args.config, args.root).raw["remote"]
+    if args.action == "enable":
+        if not args.host:
+            raise config_module.ConfigError("--host gerekli (Tailscale adı)")
+        if args.keep_password and current["password_hash"]:
+            digest = current["password_hash"]
+        else:
+            # Bayt olarak okunur ve UTF-8 çözülür: Windows kod sayfasından bağımsız (remote-access.ps1 UTF-8 gönderir).
+            password = sys.stdin.buffer.readline().decode("utf-8-sig").rstrip("\r\n")
+            digest = hash_password(password)
+        config_module.write_remote(cfg_path, True, [args.host], digest, args.session_hours)
+    elif args.action == "disable":
+        config_module.write_remote(cfg_path, False, current["hosts"], current["password_hash"], current["session_hours"])
+    remote = config_module.load(args.config, args.root).raw["remote"]
+    print(json.dumps({"enabled": remote["enabled"], "hosts": remote["hosts"],
+                      "password_set": bool(remote["password_hash"]), "session_hours": remote["session_hours"]}))
     return 0
 
 
 def main(argv=None) -> int:
+    # Windows'ta yönlendirilmiş çıktı ANSI kod sayfası kullanır; Türkçe karakter yazılamazsa çökme yerine kaçış yazılır.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="backslashreplace")
     parser = argparse.ArgumentParser(prog="alodbe", description=f"ALODBE Native AI {VERSION}")
     parser.add_argument("--root", default=None, help="Kurulum kökü (varsayılan: ALODBE_ROOT veya çalışma klasörü)")
     parser.add_argument("--config", default=None, help="Yapılandırma dosyası")
@@ -184,11 +212,22 @@ def main(argv=None) -> int:
     sub.add_parser("rules-digest").set_defaults(func=cmd_rules_digest)
     sub.add_parser("migrate").set_defaults(func=cmd_migrate)
     sub.add_parser("upgrade-config").set_defaults(func=cmd_upgrade_config)
+    remote = sub.add_parser("remote", help="Telefondan erişim (Tailscale) ayarı")
+    remote.add_argument("action", choices=["status", "enable", "disable"])
+    remote.add_argument("--host", default="")
+    remote.add_argument("--session-hours", type=int, default=12)
+    remote.add_argument("--keep-password", action="store_true")
+    remote.set_defaults(func=cmd_remote)
     args = parser.parse_args(argv)
     try:
         return args.func(args) or 0
     except config_module.ConfigError as exc:
         print(f"Yapılandırma hatası: {exc}", file=sys.stderr)
+        return 2
+    except ValueError as exc:
+        if args.command != "remote":
+            raise
+        print(f"Hata: {exc}", file=sys.stderr)
         return 2
 
 

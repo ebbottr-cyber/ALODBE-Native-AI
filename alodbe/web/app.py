@@ -2,6 +2,7 @@
 
 Panel yalnızca 127.0.0.1'de dinler. Host başlığı denetimi DNS rebinding'i, POST/DELETE
 isteklerinde zorunlu 'X-ALODBE' başlığı ve Origin denetimi siteler arası istekleri engeller.
+Telefondan erişim yalnızca Tailscale (tailscale serve) üzerinden ve şifreli oturumla mümkündür (remote.py).
 """
 from __future__ import annotations
 
@@ -11,7 +12,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import Body, FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
@@ -21,6 +22,7 @@ from ..guardian.guardian import Busy
 from ..intelligence import benchmark, catalog
 from ..intelligence.engine import EngineError
 from ..modellab import datasets
+from .remote import COOKIE, PUBLIC_PATHS, RemoteAuth, normalize_host
 
 STATIC = Path(__file__).with_name("static")
 # Windows kayıt defteri .js için text/plain döndürebilir; tarayıcı ES modüllerini reddeder.
@@ -147,6 +149,10 @@ class DownloadIn(BaseModel):
     accept_license: str
 
 
+class LoginIn(BaseModel):
+    password: str = Field(min_length=1, max_length=200)
+
+
 class TaskIn(BaseModel):
     goal: str = Field(min_length=1, max_length=2000)
 
@@ -167,24 +173,74 @@ def create_app(core, on_shutdown=None) -> FastAPI:
                   lifespan=lifespan)
     port = core.config.port
     allowed_hosts = {f"127.0.0.1:{port}", f"localhost:{port}", f"[::1]:{port}"}
+    local_origins = {f"http://{h}" for h in allowed_hosts}
+    remote = RemoteAuth(core.config.raw.get("remote", {}))
+    app.state.remote = remote
 
-    @app.middleware("http")
-    async def guard(request: Request, call_next):
-        host = (request.headers.get("host") or "").lower()
-        if host not in allowed_hosts:
-            return JSONResponse({"detail": "Yalnızca yerel erişim"}, status_code=403)
-        if request.method not in ("GET", "HEAD", "OPTIONS"):
-            origin = request.headers.get("origin")
-            if request.headers.get("x-alodbe") != "1" or (origin and origin.lower() not in
-                                                         {f"http://{h}" for h in allowed_hosts}):
-                return JSONResponse({"detail": "İstek reddedildi"}, status_code=403)
-        response = await call_next(request)
+    def secure(response):
         response.headers["X-Content-Type-Options"] = "nosniff"
         response.headers["X-Frame-Options"] = "DENY"
         response.headers["Referrer-Policy"] = "no-referrer"
         response.headers["Content-Security-Policy"] = "default-src 'self'; frame-ancestors 'none'"
         response.headers["Cache-Control"] = "no-store"
         return response
+
+    @app.middleware("http")
+    async def guard(request: Request, call_next):
+        headers = request.headers
+        host = (headers.get("host") or "").lower()
+        # Tailscale Funnel = herkese açık internet: her durumda reddedilir.
+        if remote.is_funnel(headers):
+            return secure(JSONResponse({"detail": "Herkese açık erişim kapalı"}, status_code=403))
+        is_local = host in allowed_hosts and not remote.is_forwarded(headers)
+        remote_host = None if is_local else remote.remote_host(headers)
+        if not is_local and remote_host is None:
+            return secure(JSONResponse({"detail": "Yalnızca yerel erişim"}, status_code=403))
+        request.state.remote = remote_host is not None
+        if remote_host is not None and request.url.path not in PUBLIC_PATHS \
+                and not remote.valid(request.cookies.get(COOKIE)):
+            if request.url.path.startswith("/api/"):
+                return secure(JSONResponse({"detail": "Giriş gerekli"}, status_code=401))
+            return secure(RedirectResponse("/login", status_code=303))
+        if request.method not in ("GET", "HEAD", "OPTIONS"):
+            origin = (headers.get("origin") or "").lower()
+            if remote_host is None:
+                origin_ok = not origin or origin in local_origins
+            else:  # uzaktan: Origin yalnızca https://<izinli Tailscale adı>[:port] olabilir
+                origin_ok = not origin or (origin.startswith("https://") and
+                                           normalize_host(origin[len("https://"):]) == remote_host)
+            if headers.get("x-alodbe") != "1" or not origin_ok:
+                return secure(JSONResponse({"detail": "İstek reddedildi"}, status_code=403))
+        return secure(await call_next(request))
+
+    @app.get("/login")
+    def login_page():
+        return FileResponse(STATIC / "login.html")
+
+    @app.post("/api/login")
+    def login(request: Request, body: LoginIn):
+        if not request.state.remote:
+            return {"ok": True, "remote": False}
+        if remote.locked():
+            raise HTTPException(429, "Çok fazla hatalı deneme; 5 dakika sonra tekrar deneyin")
+        token = remote.login(body.password)
+        if not token:
+            raise HTTPException(401, "Şifre yanlış")
+        response = JSONResponse({"ok": True, "remote": True})
+        response.headers["Set-Cookie"] = remote.cookie(token)
+        return response
+
+    @app.post("/api/logout")
+    def logout(request: Request):
+        remote.logout(request.cookies.get(COOKIE))
+        response = JSONResponse({"ok": True})
+        response.headers["Set-Cookie"] = remote.clear_cookie()
+        return response
+
+    @app.get("/api/remote")
+    def remote_status(request: Request):
+        return {"enabled": remote.enabled, "hosts": sorted(remote.hosts), "this_request_remote": request.state.remote,
+                "method": "tailscale serve", "funnel": "kapalı (reddedilir)"}
 
     def fail(exc: Exception):
         if isinstance(exc, Busy):

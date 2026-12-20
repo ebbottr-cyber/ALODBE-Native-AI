@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    ALODBE-Native-AI V1.1.0 kurulumu (Windows Server 2022, Python 3.12, yalnızca CPU).
+    ALODBE-Native-AI V1.1.1 kurulumu (Windows Server 2022, Python 3.12, yalnızca CPU).
 
 .DESCRIPTION
     Tek komutla kurulum:
@@ -47,7 +47,7 @@ $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version 2.0
 . (Join-Path $PSScriptRoot 'scripts\common.ps1')
 
-$Version = '1.1.0'
+$Version = '1.1.1'
 $Port = 8765
 $LlamaTag = 'b13527'
 $Package = $PSScriptRoot
@@ -151,7 +151,7 @@ try {
         if (Test-Path -LiteralPath $src) { Copy-Item -LiteralPath $src -Destination $app -Recurse -Force }
     }
     Get-ChildItem -LiteralPath $app -Recurse -Directory -Filter '__pycache__' | Remove-Item -Recurse -Force
-    foreach ($script in @('start.ps1', 'stop.ps1', 'uninstall.ps1', 'backup.ps1', 'diagnose.ps1', 'update.ps1')) {
+    foreach ($script in @('start.ps1', 'stop.ps1', 'uninstall.ps1', 'backup.ps1', 'diagnose.ps1', 'update.ps1', 'remote-access.ps1')) {
         Copy-Item -LiteralPath (Join-Path $Package $script) -Destination $Root -Force
     }
     New-Item -ItemType Directory -Force -Path (Join-Path $Root 'scripts') | Out-Null

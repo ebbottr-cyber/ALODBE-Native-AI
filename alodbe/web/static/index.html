@@ -13,6 +13,7 @@
   <div class="brand"><span class="logo">A</span><div><strong>ALODBE</strong><small id="version">Native AI</small></div></div>
   <div class="header-right">
     <button id="mic-btn" class="secondary small" title="Mikrofon aç/kapat">🎙 Kapalı</button>
+    <button id="logout-btn" class="secondary small hidden" title="Uzaktan oturumu kapat">Çıkış</button>
     <div id="health" class="pill">Durum yükleniyor…</div>
   </div>
 </header>
@@ -296,6 +297,8 @@
       <div class="card"><h3>Değiştirilemez güvenlik kuralları</h3><ol id="rules"></ol><small id="rules-hash" class="muted"></small></div>
       <div class="card"><h3>Güvenlik olayları</h3><table id="gevents"></table></div>
     </div>
+    <div class="card"><h3>Telefondan erişim (Tailscale)</h3><table id="remote-info"></table>
+      <small class="muted">Ayar sunucuda Yönetici PowerShell ile yapılır: <code>C:\ALODBE-Native-AI\remote-access.ps1</code>. Port internete açılmaz; yalnızca Tailscale hesabınızdaki cihazlar ve şifreyle erişilir.</small></div>
   </section>
 
   <!-- SİSTEM GÜNLÜKLERİ -->

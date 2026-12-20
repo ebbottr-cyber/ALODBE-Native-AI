@@ -77,6 +77,15 @@ Onaylar tek kullanımlıktır: onaylanan işlem bir kez çalıştırılır; çal
 - `update.ps1` önce yedek alır, DB bütünlüğünü ve kayıt sayılarını karşılaştırır; herhangi bir hatada uygulama, venv,
   veritabanı, yapılandırma ve `install.json` otomatik geri yüklenir. `models` ve `runtime` klasörlerine dokunulmaz.
 
+## Telefondan erişim (V1.1.1)
+
+- Panel her zaman yalnızca `127.0.0.1`'de dinler. Uzaktan erişim yalnızca `tailscale serve` üzerinden sağlanır; portu internete açan bir ayar yoktur.
+- `[remote] hosts` yalnızca `.ts.net` Tailscale adlarını kabul eder. Bu ayar `remote-access.ps1` (Yönetici) tarafından yazılır. ALODBE süreci yapılandırma klasörüne yazamaz.
+- Uzaktan gelen her istek, giriş sayfası dışında geçerli bir oturum çerezi gerektirir. Oturum çerezi HttpOnly, Secure ve SameSite=Strict'tir; oturumlar bellekte tutulur ve yeniden başlatmada silinir.
+- Şifre en az 10 karakterdir ve PBKDF2-SHA256 ile 600.000 turda saklanır. 5 dakika içinde 5 hatalı denemeden sonra giriş kilitlenir.
+- `Tailscale-Funnel-Request` başlığı taşıyan istekler (herkese açık internet) her durumda reddedilir.
+- Yerel Host ile gelen ama yönlendirilmiş (`X-Forwarded-*`) bir istek yerel sayılmaz.
+
 ## Güvenlik sorunu bildirme
 
 Sorunları GitHub deposunda (ebbottr-cyber/ALODBE-Native-AI) özel güvenlik bildirimi ile iletin.

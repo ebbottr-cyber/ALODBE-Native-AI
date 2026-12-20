@@ -518,9 +518,12 @@ export class Office3D {
     this.controls.target.set(-2, 0, -0.5);
     this.controls.enableDamping = true;
     this.controls.minDistance = 8;
-    this.controls.maxDistance = 70;
+    this.controls.maxDistance = 90;
     this.controls.maxPolarAngle = Math.PI * 0.47;
     this.controls.update();
+    // Dar/dikey ekranda (telefon) tüm ofis sığsın diye kamera uzaklaşır; kullanıcı döndürünce dokunulmaz.
+    this.userMoved = false;
+    this.controls.addEventListener("start", () => { this.userMoved = true; });
 
     this.hemi = new THREE.HemisphereLight("#dfe9ff", "#2a2420", 0.9);
     this.scene.add(this.hemi);
@@ -936,6 +939,7 @@ export class Office3D {
     const robot = this.robots.get(id);
     if (!robot) return;
     const p = robot.group.position;
+    this.userMoved = true;
     this.controls.target.set(p.x, 0.5, p.z);
     this.camera.position.set(p.x, 9, p.z + 11);
     this.controls.update();
@@ -947,6 +951,17 @@ export class Office3D {
     this.renderer.setSize(w, h, false);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
+    if (!this.userMoved) this.fitView();
+  }
+
+  fitView() {
+    // Masaüstü (en/boy >= 1.45) için ayarlı görünüm; dar ekranda mesafe ölçülü artar (karekök, en fazla 1.8 kat):
+    // telefonda çalışma alanı okunur kalır, kenar odalar iki parmakla kaydırılarak görülür.
+    const factor = Math.min(1.8, Math.max(1, Math.sqrt(1.45 / this.camera.aspect)));
+    this.controls.target.set(-2, 0, -0.5);
+    this.camera.position.set(-2, 21 * factor, -0.5 + 23.5 * factor);
+    if (this.scene.fog) { this.scene.fog.near = 60 * factor; this.scene.fog.far = 120 * factor; }
+    this.controls.update();
   }
 
   setVisible(visible) {

@@ -1,4 +1,4 @@
-# ALODBE Native AI — V1.1.0
+# ALODBE Native AI — V1.1.1
 
 ALODBE, Windows Server üzerinde **tamamen yerel** çalışan, Türkçe konuşan bir yapay zekâ ofisidir.
 Dil modeli doğrudan **llama.cpp** (`llama-server`) ile GGUF dosyasından ve yalnızca CPU üzerinde çalışır.
@@ -18,15 +18,47 @@ On karakterin hepsi tek bir ortak modeli sırayla kullanır.
 | İşletim sistemi | Windows Server 2022 (x64), 18 mantıksal CPU, 24 GB RAM |
 | Python | 3.12 x64, `C:\Python312\python.exe` (yalnızca venv oluşturmak için; site-packages'a dokunulmaz) |
 | Kurulum klasörü | `C:\ALODBE-Native-AI` |
-| Panel | `http://127.0.0.1:8765` (yalnızca sunucunun kendisinden; uzaktan erişim için RDP) |
+| Panel | `http://127.0.0.1:8765` (sunucunun kendisinden). Telefondan: Tailscale ile, şifreli (aşağıda) |
 | Model | `Qwen3-4B-Q4_K_M.gguf` (veya herhangi bir 1.5B–4B GGUF), llama.cpp CPU |
 | RAM | ALODBE en fazla **10 GB** kullanır (Windows Job Object ile sert sınır) |
 | Sistem RAM sınırı | Sistem RAM'i **%85**'e ulaşırsa yeni ağır görev başlatılmaz |
 | Eşzamanlılık | **1 model** ve **1 çıkarım**; on karakter aynı modeli sırayla kullanır (on ayrı model yüklenmez) |
 
+## Telefondan erişim (V1.1.1)
+
+Panel telefondan **Tailscale** ile açılır. Tailscale, sunucu ile telefonunuz arasında ücretsiz ve özel bir bağlantı kurar.
+
+- Sunucuda port **internete açılmaz**; Windows Güvenlik Duvarı değiştirilmez.
+- Panel yalnızca Tailscale hesabınızdaki cihazlardan açılır. Tailscale Funnel (herkese açık bağlantı) kullanılmaz; ALODBE bu tür istekleri ayrıca reddeder.
+- Telefondan girişte **şifre** istenir. Şifre en az 10 karakterdir ve yalnızca özeti (PBKDF2) saklanır.
+- Oturum 12 saat sürer. 5 dakika içinde 5 hatalı denemeden sonra giriş kilitlenir.
+- Sunucunun kendisinden (`127.0.0.1`) erişim eskisi gibi şifresizdir.
+
+**Kurulum:**
+
+1. Sunucuya Tailscale'i kurun: https://tailscale.com/download/windows. Görev çubuğundaki simgeden oturum açın.
+2. Telefona **Tailscale** uygulamasını (App Store / Google Play) kurun ve **aynı hesapla** girin.
+3. Sunucuda Yönetici PowerShell'de şunu çalıştırın ve bir şifre belirleyin:
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File C:\ALODBE-Native-AI\remote-access.ps1
+```
+
+4. Betiğin yazdığı adresi telefonda açın, örneğin `https://sunucu-adi.tailXXXX.ts.net:8765`. Ardından şifreyle giriş yapın.
+
+İlk kurulumda Tailscale, HTTPS sertifikasını onaylamanız için bir bağlantı gösterebilir. Bu bağlantıyı açıp onaylayın.
+
+| Komut | İş |
+|---|---|
+| `remote-access.ps1` | Erişimi açar (veya şifreyi değiştirir) |
+| `remote-access.ps1 -Islem Durum` | Durumu gösterir |
+| `remote-access.ps1 -Islem Kapat` | Telefondan erişimi kapatır |
+
+Güvenlik ekranında, bağlantının yerel mi yoksa uzaktan mı olduğu görünür. Uzaktan bağlanıldığında üst çubukta **Çıkış** düğmesi çıkar.
+
 ## V1.0.001'den güncelleme (veriler korunur)
 
-1. `ALODBE-Native-AI-V1.1.0.zip` dosyasını indirin.
+1. `ALODBE-Native-AI-V1.1.1.zip` dosyasını indirin.
 2. Zip'i **`C:\ALODBE-Native-AI` dışında** bir klasöre çıkarın.
 3. Yönetici PowerShell'de paket klasöründen şunu çalıştırın:
 
@@ -63,7 +95,7 @@ Tek komutla güncelleme için GitHub Release sayfasındaki komutu kullanın.
 ## Yeni kurulum
 
 ```powershell
-cd C:\Kurulum\ALODBE-Native-AI-V1.1.0
+cd C:\Kurulum\ALODBE-Native-AI-V1.1.1
 powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
 ```
 

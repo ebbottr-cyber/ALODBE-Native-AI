@@ -336,7 +336,11 @@ class UpdatePathTest(TempRoot):
         raw.close()
         lost = self.run_cli("-I", "tools/db_check.py", str(db), "--compare", str(self.tmp / "before.json"))
         self.assertEqual(lost.returncode, 1)
+        # Windows'ta yönlendirilmiş çıktı ANSI kod sayfasıdır: Türkçe karakter çökmeye yol açmamalı (V1.1.0 Windows hatası).
+        self.assertTrue(lost.stdout.isascii(), lost.stdout)
         self.assertIn("messages", json.loads(lost.stdout)["problems"][0])
+        self.assertIn("kayıt azaldı", json.loads(lost.stdout)["problems"][0])
+        self.assertTrue(after.stdout.isascii() and cfg.stdout.isascii() and mig.stdout.isascii())
 
 
 class NetworkSafetyTest(unittest.TestCase):

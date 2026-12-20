@@ -1,5 +1,23 @@
 # Değişiklik günlüğü
 
+## V1.1.1 — 2026-12-20
+
+### Eklenenler
+- **Telefondan erişim (Tailscale):** `remote-access.ps1` ile açılır, kapatılır ve durumu görülür. Port internete açılmaz; yalnızca Tailscale hesabınızdaki cihazlardan erişilir.
+  - Şifreli giriş sayfası. Şifre PBKDF2-SHA256 özeti olarak saklanır.
+  - HttpOnly, Secure ve SameSite=Strict oturum çerezi, 12 saat süreli.
+  - Hatalı girişlerde kilitlenme.
+  - Funnel (herkese açık) istekleri reddedilir.
+  - Uzaktan isteklerde Origin yalnızca `https://<Tailscale adı>` olabilir.
+- Panel: Güvenlik ekranında "Telefondan erişim" kartı ve uzaktan bağlantıda Çıkış düğmesi.
+- 3D ofis: dar ve dikey ekranlarda (telefon) kamera, ofisi sığdıracak şekilde otomatik uzaklaşır.
+
+### Düzeltilenler
+- **Windows güncelleme hatası (V1.1.0):** `update.ps1` testlerinden biri Windows'ta başarısız oluyordu. Bu yüzden güncelleme otomatik olarak geri alınıyordu.
+  - Neden: Yönlendirilmiş Python çıktısı Windows kod sayfasını kullanıyor ve Türkçe karakterler ("kayıt azaldı") yazılamıyordu.
+  - Çözüm: Makinenin okuduğu JSON çıktıları artık ASCII-güvenli. Çökme yerine kaçış karakteri yazılıyor.
+  - Bunu denetleyen bir regresyon testi eklendi.
+
 ## V1.1.0 — 2026-12-20
 
 ### Eklenenler
