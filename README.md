@@ -1,14 +1,17 @@
-# ALODBE-Native-AI kurulum paketleri
+# Native AI 1.2.2 · Hız ve Eğitim
 
-Bu dal yalnızca doğrulanmış kurulum paketlerini içerir. Kaynak kod `claude/alodbe-native-ai-v1.1.0` dalındadır.
+[1.2.2 güncelleme paketini indir](ALODBE-Native-AI-V1.2.2-Akademi.zip?raw=true) · [Kaynak kodu](https://github.com/ebbottr-cyber/ALODBE-Native-AI/tree/a9524b1f25ea8c8412c921ccac6f9fa7515665f3)
 
-| Dosya | Kaynak commit | SHA256 |
-|---|---|---|
-| `ALODBE-ACADEMY-V2.zip` (uygulama V1.2.0 + Akademi V2 eğitim paketleri) | e514da0 | `e5ac7cca7a379c97ea89548b8f4058a73a25fe5f6da93686a3d3f73069acc5d9` |
-| `ALODBE-Native-AI-V1.1.1.zip` | 5f1371d | `cb3e029538bebdd6146b374a5c699bf29e19f354055ba1afe12163451a15773e` |
+Mevcut Windows kurulumunu güncellemek için **ALODBE-Native-AI-V1.2.2-Akademi.zip** dosyasını uygulama dizini dışında açın. Yönetici PowerShell'de `ALODBE-ACADEMY-V2` klasörüne geçin ve çalıştırın.
 
-**ALODBE-ACADEMY-V2:** Zip dosyasını açın ve içindeki `install.ps1` betiğini Yönetici PowerShell'de çalıştırın.
-- Kurulum önce yedek alır. Uygulama 1.2.0 değilse güncelleme yapar.
-- Eğitim kayıtlarını **onay bekler** durumda içe aktarır.
-- Onay için: Panel → Akademi → Eğitim onay merkezi.
-- Model fine-tuning değildir. Ayrıntılar için paketteki `TRAINING-REPORT.md` ve `TEST-RESULTS.md` dosyalarına bakın.
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
+```
+
+Güncelleme mevcut modelleri ve hafızayı korumak üzere tasarlandı. Yeni dersler onay bekler. Akademi ekranında paketleri inceleyin ve kullanmak istediklerinizi onaylayın.
+
+**Hız ve Eğitim** ekranında Hızlı, Dengeli veya Eğitim profilini seçin. Gece sınavları sunucu saatine göre 01.00–05.00 arasında otomatik başlar. Sabah 07.00'de panelde sonuçlar, konu tekrarları ve kullanılan dersler görünür. Masaüstü bildirimi için tarayıcı izni ve açık panel gerekir. Windows Server kurulumu ve gerçek model performansı henüz doğrulanmadı.
+
+SHA256 · `ad15c50f08704383bc2c9f708f161e0196c3c44e3f36edaadb1bd01996ad4621`
+
+Diğer ZIP dosyaları eski sürümlere aittir.
