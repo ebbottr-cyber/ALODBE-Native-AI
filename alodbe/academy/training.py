@@ -60,6 +60,44 @@ def keyword_hits(answer: str, keywords: list[str]) -> int:
     return hits
 
 
+# Kısa Türkçe yanıtlar için sınırlı olumsuzluk denetimi.
+_NEGATION = re.compile(
+    r"\b(?:degil(?:dir|im)?|yok(?:tur)?|hayir|asla|"
+    r"\w{2,}(?:mam|mem|maz|mez|miyorum|miyor|madim|medim|mamali|memeli))\b"
+)
+_CLAUSE = re.compile(r"[,.;!?\n]+|\b(?:ve|ama|fakat|ancak)\b")
+
+
+def exam_hits(answer: str, keywords: list[str], reference: str) -> int:
+    """Aynı ölçütte referansla ters düşen veya çelişkili ifadeyi sayma."""
+    def evidence(text):
+        clauses = []
+        for part in _CLAUSE.split(tr_fold(text)):
+            words = " ".join(WORD.findall(part))
+            if words:
+                clauses.append((words, bool(_NEGATION.search(words))))
+        return clauses
+
+    expected, actual = evidence(reference), evidence(answer)
+    hits = 0
+    for kw in keywords:
+        def signs(clauses):
+            return {negative for words, negative in clauses if keyword_hits(words, [kw])}
+
+        found = signs(actual)
+        required = signs(expected)
+        if found and (found == required or (len(found) == 1 and (not required or found <= required))):
+            hits += 1
+    return hits
+
+
+def grade_answer(answer: str, keywords: list[str], reference: str, minimum: int) -> tuple[int, bool]:
+    """Tam referans yanıtı kabul et, ölçülen anahtar kelime sayısını koru."""
+    hits = exam_hits(answer, keywords, reference)
+    exact = bool(reference.strip()) and answer.strip() == reference.strip()
+    return hits, exact or hits >= minimum
+
+
 def item_text(kind: str, item: dict) -> str:
     """Hafızaya yazılacak metin (ajanın sistem isteminde görünür)."""
     topic = item.get("topic", "")
@@ -147,7 +185,7 @@ class Training:
         self._queue: queue.Queue[int] = queue.Queue()
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
-        self._cancel: set[int] = set()
+        self._control = threading.Condition()
 
     # -- içe aktarma ------------------------------------------------------------------
     def import_pack(self, pack: dict) -> dict:
@@ -353,7 +391,9 @@ class Training:
         self._thread.start()
 
     def stop(self):
-        self._stop.set()
+        with self._control:
+            self._stop.set()
+            self._control.notify_all()
         self._queue.put(0)
         if self._thread:
             self._thread.join(5)
@@ -384,13 +424,21 @@ class Training:
                                    (agent if agent == COMMON_AGENT else self.office.resolve(agent), level))]
 
     def cancel(self, run_id: int) -> dict:
-        run = self.run(run_id)
-        if run["status"] not in ("queued", "running"):
-            raise ValueError("Yalnızca sıradaki veya çalışan sınav iptal edilir")
-        self._cancel.add(run_id)
-        if run["status"] == "queued":
-            self.memory.execute("UPDATE exam_runs SET status='cancelled', finished_at=? WHERE id=?", (time.time(), run_id))
-        return self.run(run_id)
+        with self._control:
+            if self.run(run_id)["status"] not in ("queued", "running"):
+                raise ValueError("Yalnızca sıradaki veya çalışan sınav iptal edilir")
+            self.memory.execute("UPDATE exam_runs SET status='cancelled', finished_at=? WHERE id=?",
+                                (time.time(), run_id))
+            self._control.notify_all()
+            return self.run(run_id)
+
+    def _interrupted(self, run_id: int) -> bool:
+        if self.run(run_id)["status"] == "cancelled":
+            return True
+        if self._stop.is_set():
+            self.cancel(run_id)
+            return True
+        return False
 
     def run(self, run_id: int) -> dict:
         row = self.memory.one("SELECT * FROM exam_runs WHERE id=?", (run_id,))
@@ -414,7 +462,7 @@ class Training:
                 self.execute_run(run_id)
             except Exception as exc:  # sınav hatası servisi durdurmamalı
                 log.exception("Sınav #%s başarısız", run_id)
-                self.memory.execute("UPDATE exam_runs SET status='failed', error=?, finished_at=? WHERE id=?",
+                self.memory.execute("UPDATE exam_runs SET status='failed', error=?, finished_at=? WHERE id=? AND status IN ('queued','running')",
                                     (str(exc)[:500], time.time(), run_id))
 
     def wait_idle(self, timeout: float = 60.0) -> bool:
@@ -434,47 +482,57 @@ class Training:
 
     def execute_run(self, run_id: int):
         from ..guardian.guardian import Busy
-        run = self.run(run_id)
-        if run["status"] != "queued":
-            return
-        questions = self.memory.query("SELECT * FROM exam_questions WHERE agent=? AND level=? ORDER BY id",
-                                      (run["agent"], run["level"]))
-        self.memory.execute("UPDATE exam_runs SET status='running', started_at=?, model=? WHERE id=?",
-                            (time.time(), self.engine.default_model(), run_id))
+        with self._control:
+            run = self.run(run_id)
+            if run["status"] != "queued":
+                return
+            questions = self.memory.query("SELECT * FROM exam_questions WHERE agent=? AND level=? ORDER BY id",
+                                          (run["agent"], run["level"]))
+            self.memory.execute("UPDATE exam_runs SET status='running', started_at=?, model=? WHERE id=?",
+                                (time.time(), self.engine.default_model(), run_id))
         correct = answered = 0
         failed_topics: dict[str, list[str]] = {}
         for q in questions:
-            if run_id in self._cancel or self._stop.is_set():
-                self.memory.execute("UPDATE exam_runs SET status='cancelled', finished_at=? WHERE id=?",
-                                    (time.time(), run_id))
-                return
             # RAM %85 üstündeyse bekle (yeni soru başlatılmaz); trading servislerini sıkıştırmamak için.
             for _ in range(120):
+                with self._control:
+                    if self._interrupted(run_id):
+                        return
                 try:
                     self.guardian.check_new_task()
                     break
                 except Busy:
-                    time.sleep(5)
+                    with self._control:
+                        if self._control.wait_for(lambda: self._interrupted(run_id), timeout=5):
+                            return
             else:
                 raise RuntimeError("Sistem RAM uzun süre %85 üstünde kaldı; sınav durduruldu")
+            with self._control:
+                if self._interrupted(run_id):
+                    return
             started = time.monotonic()
             text = self.answer(run["agent"], q["question"])
-            keywords = json.loads(q["keywords"])
-            hits = keyword_hits(text, keywords)
-            ok = hits >= q["min_hits"]
-            answered += 1
-            correct += ok
-            if not ok:
-                failed_topics.setdefault(q["topic"], []).append(q["id"])
-            self.memory.execute("INSERT INTO exam_answers(run_id, question_id, answer, hits, correct, latency_ms, "
-                                "created_at) VALUES (?,?,?,?,?,?,?)",
-                                (run_id, q["id"], text[:4000], hits, int(ok),
-                                 int((time.monotonic() - started) * 1000), time.time()))
-            self.memory.execute("UPDATE exam_runs SET answered=?, correct=? WHERE id=?", (answered, correct, run_id))
-        score = correct / answered if answered else 0.0
-        passed = answered == len(questions) and score >= run["threshold"]
-        self.memory.execute("UPDATE exam_runs SET status='done', score=?, passed=?, finished_at=? WHERE id=?",
-                            (score, int(passed), time.time(), run_id))
+            with self._control:
+                if self._interrupted(run_id):
+                    return
+                keywords = json.loads(q["keywords"])
+                hits, ok = grade_answer(text, keywords, q["reference"], q["min_hits"])
+                answered += 1
+                correct += ok
+                if not ok:
+                    failed_topics.setdefault(q["topic"], []).append(q["id"])
+                self.memory.execute("INSERT INTO exam_answers(run_id, question_id, answer, hits, correct, latency_ms, "
+                                    "created_at) VALUES (?,?,?,?,?,?,?)",
+                                    (run_id, q["id"], text[:4000], hits, int(ok),
+                                     int((time.monotonic() - started) * 1000), time.time()))
+                self.memory.execute("UPDATE exam_runs SET answered=?, correct=? WHERE id=?", (answered, correct, run_id))
+        with self._control:
+            if self._interrupted(run_id):
+                return
+            score = correct / answered if answered else 0.0
+            passed = answered == len(questions) and score >= run["threshold"]
+            self.memory.execute("UPDATE exam_runs SET status='done', score=?, passed=?, finished_at=? WHERE id=?",
+                                (score, int(passed), time.time(), run_id))
         for topic, qids in failed_topics.items():
             self._plan_retraining(run["agent"], run["level"], topic, run_id, qids)
         self.memory.event("akademi_v2", f"sınav bitti: {run['agent']} seviye {run['level']}",

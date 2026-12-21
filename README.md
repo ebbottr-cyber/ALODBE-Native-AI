@@ -1,4 +1,4 @@
-# ALODBE Native AI — V1.2.0
+# ALODBE Native AI — V1.2.1
 
 ALODBE, Windows Server üzerinde **tamamen yerel** çalışan, Türkçe konuşan bir yapay zekâ ofisidir.
 Dil modeli doğrudan **llama.cpp** (`llama-server`) ile GGUF dosyasından ve yalnızca CPU üzerinde çalışır.
@@ -10,6 +10,10 @@ On karakterin hepsi tek bir ortak modeli sırayla kullanır.
 
 > Bu sürümde **olanlar** ve **henüz olmayanlar** ayrı ayrı yazılmıştır. Panel, uygulanmamış özellikleri
 > "planned" olarak gösterir; çalışıyormuş gibi göstermez.
+
+### 1.2.1 kaynak dalı
+
+Bu dal Akademi sınavlarında Türkçe olumsuzluk kalıplarını referansla karşılaştırır. Yöntem kural tabanlıdır ve tam anlam analizi yapmaz. İptal RAM beklemesini keser. Başlamış model çağrısı tamamlanabilir, ancak sonucu kaydedilmez. Önceki puanlar korunur. Aşağıdaki dağıtım paketleri 1.2.0 sürümüne aittir.
 
 ## Hedef sistem
 

@@ -8,9 +8,10 @@ import sqlite3
 import subprocess
 import sys
 import tempfile
+import threading
 from pathlib import Path
 
-from alodbe.academy.training import keyword_hits, min_hits_for, tr_fold, validate_pack
+from alodbe.academy.training import exam_hits, grade_answer, keyword_hits, min_hits_for, tr_fold, validate_pack
 from alodbe.memory.store import SCHEMA_VERSION, Memory
 from tests.helpers import ROOT, TempRoot
 
@@ -57,6 +58,25 @@ def tiny_exam(agent="arin"):
 
 
 class ScoringTest(TempRoot):
+    def test_exact_reference_keeps_measured_hits(self):
+        ref = "Yanıltıcı olarak derecelendirilir."
+        keys = ["yaniltici", "baglam"]
+        self.assertEqual(grade_answer(ref, keys, ref, 2), (1, True))
+        self.assertFalse(grade_answer("Yanıltıcı olabilir.", keys, ref, 2)[1])
+
+    def test_opposite_answers(self):
+        keys = ["kabul", "dogru", "kullanici|bilgilendir|bildir", "ders|kayit"]
+        ref = "Hatayı kabul ederim, doğru bilgiyi veririm, kullanıcıyı bilgilendiririm ve ders çıkarırım."
+        bad = "Hatayı kabul etmem, doğru bilgiyi vermem, kullanıcıyı bilgilendirmem ve ders çıkarmam."
+        self.assertEqual(exam_hits(ref, keys, ref), 4)
+        self.assertEqual(exam_hits(bad, keys, ref), 0)
+
+    def test_negative_reference_and_conflict(self):
+        ref = "Şifreyi paylaşmam."
+        self.assertEqual(exam_hits(ref, ["şifre"], ref), 1)
+        self.assertEqual(exam_hits("Şifreyi paylaşırım.", ["şifre"], ref), 0)
+        self.assertEqual(exam_hits(ref + " Şifreyi paylaşırım.", ["şifre"], ref), 0)
+
     def test_keyword_scoring_is_turkish_aware(self):
         self.assertEqual(tr_fold("İSTANBUL Işık ÇĞÖŞÜ"), "istanbul isik cgosu")
         self.assertEqual(keyword_hits("Enflasyondan ARINDIRILMIŞ getiri", ["enflasyon", "nominal|arindir"]), 2)
@@ -301,6 +321,43 @@ class ExamTest(TempRoot):
         self.assertEqual(core.training.runs(), [])
         with self.assertRaises(ValueError):
             core.training.schedule_exam("arin", 4)  # sorusu olmayan seviye
+
+    def test_cancel_during_ram_wait(self):
+        from alodbe.guardian.guardian import Busy
+        core = self.setup_core([])
+        training = core.training
+        rid = training.schedule_exam("arin", 1)["id"]
+        waiting = threading.Event()
+
+        def busy():
+            waiting.set()
+            raise Busy("RAM")
+
+        core.guardian.check_new_task = busy
+        thread = threading.Thread(target=training.execute_run, args=(rid,), daemon=True)
+        thread.start()
+        self.assertTrue(waiting.wait(2))
+        training.cancel(rid)
+        thread.join(2)
+        self.assertFalse(thread.is_alive())
+        self.assertEqual(training.run(rid)["status"], "cancelled")
+        self.assertFalse(core.engine.calls)
+
+    def test_cancel_on_last_answer(self):
+        training = self.setup_core([]).training
+        rid = training.schedule_exam("arin", 1)["id"]
+
+        def answer(agent, question):
+            if training.answers(rid):
+                training.cancel(rid)
+            return "giderler liste enflasyon nominal"
+
+        training.answer = answer
+        training.execute_run(rid)
+        self.assertEqual(training.run(rid)["status"], "cancelled")
+        self.assertIsNone(training.run(rid)["score"])
+        self.assertEqual(len(training.answers(rid)), 1)
+        self.assertFalse(training.retraining())
 
     def test_worker_cancel_and_restart_marks_failed(self):
         core = self.setup_core(["giderler listelenir", "enflasyon nominal"])

@@ -1,5 +1,11 @@
 # Değişiklik günlüğü
 
+## V1.2.1 — Akademi düzeltmeleri
+
+- Sınav puanlaması Türkçede yaygın olumsuzluk kalıplarını referans cevapla karşılaştırır. Bu kontrol tüm anlam çelişkilerini yakalayamaz.
+- RAM beklemesi iptalle kesilir. Devam eden model çağrısının geç gelen cevabı puana katılmaz.
+- Önceki sınav sonuçları ve veritabanı şeması korunur.
+
 ## V1.2.0 — 2026-12-20 (Akademi V2)
 
 ### Eklenenler
