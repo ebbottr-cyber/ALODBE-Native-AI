@@ -6,6 +6,7 @@ import json
 import time
 
 from ..guardian.guardian import Busy
+from . import month
 
 
 def next_lesson(memory, night=None):
@@ -60,10 +61,11 @@ def schedule_practice(training, night=None):
     with training._control:
         if memory.one("SELECT id FROM exam_runs WHERE status IN ('queued','running') LIMIT 1"):
             raise Busy("Önce mevcut sınavın tamamlanmasını bekleyin.")
-        lesson = next_lesson(memory, night)
+        plan = month.select(memory, night) if night else None
+        lesson = plan or next_lesson(memory, night)
         if not lesson:
             raise ValueError("Onaylı eğitim kaydı olan, geçilmemiş bir seviye bulunamadı.")
-        return training.schedule_exam(lesson["agent"], lesson["level"], review=True, night=night)
+        return training.schedule_exam(lesson["agent"], lesson["level"], review=True, night=night, course=plan)
 
 
 class NightStudy:
@@ -139,6 +141,7 @@ class NightStudy:
             if any(r["status"] in ("queued", "running") for r in runs):
                 continue
             for r in runs:
+                r["exercise"] = json.loads(self.memory.get_maintenance(f"exercise:{r['id']}") or "null")
                 r["lessons"] = json.loads(self.memory.get_maintenance(f"studied:{r['id']}") or "[]")
                 r["topics"] = [q["topic"] for q in self.memory.query(
                     "SELECT DISTINCT q.topic FROM exam_answers a JOIN exam_questions q ON q.id=a.question_id "

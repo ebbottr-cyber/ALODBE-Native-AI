@@ -551,7 +551,7 @@ async function loadModes() {
   $("mode-cache").textContent = "Hafıza aramaları · " + data.cache_hits + " önbellekten / " +
     (data.cache_hits + data.cache_misses) + " toplam";
   $("mode-night").checked = night.enabled;
-  $("mode-night-info").textContent = "Sunucu saatine göre her ajan için gecede en fazla bir sınav. Başlangıçlar arasında en az 15 dakika var. Son sınav " + (night.last_day || "yok") + ".";
+  $("mode-night-info").textContent = "30 günlük plan · Her uzman için gecede bir çalışma ve seviye sınavı. Başlangıçlar arasında en az 15 dakika var. Son sınav " + (night.last_day || "yok") + ".";
   notifyState();
   $("mode-practice").disabled = !!active || !next;
   $("mode-next").textContent = active ? agentName(active.agent) + " · Seviye " + active.level +
@@ -840,6 +840,8 @@ async function showReports() {
       el("strong", {}, agentName(x.agent) + " · Seviye " + x.level + " · " + (x.status === "done"
         ? pct(x.score) + (x.passed ? " geçti" : " tekrar gerekli") : RUN_TR[x.status])),
       el("div", {}, "Doğru " + x.correct + " / " + x.total + " · Yanıtlanan " + x.answered),
+      x.exercise ? el("details", {}, el("summary", {}, "30 günlük plan · Gün " + x.exercise.step + " · " + x.exercise.topic),
+        el("p", {}, x.exercise.task), el("p", {}, "Kontrol edilmemiş taslak · " + x.exercise.answer)) : "",
       x.topics.length ? el("div", {}, "Sınav konuları: " + x.topics.join(", ")) : "",
       el("div", {}, "Kullanılan dersler: " + (x.lessons.join(", ") || "yok")),
       x.repeat.length ? el("div", {}, "Tekrar planı: " + x.repeat.join(", ")) : "",

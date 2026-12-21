@@ -26,7 +26,7 @@ from alodbe import VERSION  # noqa: E402
 from tools.build_package import NAME as APP_NAME, copy, sha256  # noqa: E402
 
 NAME = "ALODBE-ACADEMY-V2"
-SCRIPTS = ["install.ps1", "verify.ps1", "rollback.ps1", "TRAINING-REPORT.md", "TEST-RESULTS.md"]
+SCRIPTS = ["30-Gunluk-Egitim.md", "install.ps1", "verify.ps1", "rollback.ps1", "TRAINING-REPORT.md", "TEST-RESULTS.md"]
 
 
 def main() -> int:

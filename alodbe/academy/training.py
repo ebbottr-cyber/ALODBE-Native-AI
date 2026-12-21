@@ -398,11 +398,11 @@ class Training:
         if self._thread:
             self._thread.join(5)
 
-    def schedule_exam(self, agent: str, level: int, *, review=False, night=None) -> dict:
+    def schedule_exam(self, agent: str, level: int, *, review=False, night=None, course=None) -> dict:
         with self._control:
-            return self._schedule(agent, level, review, night)
+            return self._schedule(agent, level, review, night, course)
 
-    def _schedule(self, agent, level, review, night):
+    def _schedule(self, agent, level, review, night, course):
         agent = agent if agent == COMMON_AGENT else self.office.resolve(agent)
         if level not in LEVELS:
             raise ValueError("Seviye 1-5 olmalı")
@@ -420,6 +420,9 @@ class Training:
             run_id = db.execute(
                 "INSERT INTO exam_runs(agent, level, status, total, threshold, created_at) VALUES (?,?,?,?,?,?)",
                 (agent, level, "queued", total, self.threshold, time.time())).lastrowid
+            if course:
+                db.execute("INSERT INTO maintenance(key,value) VALUES (?,?)",
+                           (f"course:{run_id}", json.dumps(course)))
             if review:
                 db.execute("INSERT INTO maintenance(key,value) VALUES (?,?)",
                            (f"review:{run_id}", night or "manual"))
@@ -504,6 +507,7 @@ class Training:
             self.memory.execute("UPDATE exam_runs SET status='running', started_at=?, model=? WHERE id=?",
                                 (time.time(), self.engine.model_file or self.engine.default_model(), run_id))
         review = self.memory.get_maintenance(f"review:{run_id}")
+        course = self.memory.get_maintenance(f"course:{run_id}")
         studied = set()
         correct = answered = 0
         failed_topics: dict[str, list[str]] = {}
@@ -530,6 +534,19 @@ class Training:
             with self._control:
                 if self._interrupted(run_id):
                     return
+            if course:
+                from . import month
+                plan = json.loads(course)
+                month.work(self, run, plan)
+                studied.add(plan["topic"])
+                course = None
+                with self._control:
+                    if self._interrupted(run_id):
+                        return
+                    if dt.datetime.now().hour >= 5:
+                        self.cancel(run_id)
+                        return
+                self.guardian.check_new_task()
             started = time.monotonic()
             text = (self.answer(run["agent"], q["question"], studied=studied) if review
                     else self.answer(run["agent"], q["question"]))
