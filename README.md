@@ -1,17 +1,7 @@
-# Native AI 1.2.2 · Hız ve Eğitim
+# Native AI 1.2.2 · 30 günlük eğitim
 
-[1.2.2 güncelleme paketini indir](ALODBE-Native-AI-V1.2.2-Akademi.zip?raw=true) · [Kaynak kodu](https://github.com/ebbottr-cyber/ALODBE-Native-AI/tree/a9524b1f25ea8c8412c921ccac6f9fa7515665f3)
+[Paketi indir](Native-AI-1.2.2-30-Gun.zip?raw=true) · [Eğitim planı](https://github.com/ebbottr-cyber/ALODBE-Native-AI/blob/342f93c02c945a48937cd4c9d224c23252af89e3/academy_package/30-Gunluk-Egitim.md)
 
-Mevcut Windows kurulumunu güncellemek için **ALODBE-Native-AI-V1.2.2-Akademi.zip** dosyasını uygulama dizini dışında açın. Yönetici PowerShell'de `ALODBE-ACADEMY-V2` klasörüne geçin ve çalıştırın.
+1.2.0 ve 1.2.1 kurulumları için arşivi ayrı bir dizine açın. ALODBE-ACADEMY-V2 klasöründeki install.ps1 betiğini yönetici PowerShell ile çalıştırın. Önceki 1.2.2 zaten kuruluysa dış betik güncellemeyi atlar. Bu durumda önce app/ALODBE-Native-AI-V1.2.2/update.ps1 çalıştırın. Akademi paketlerini inceleyip onaylayın. Windows üzerinde test edilmedi.
 
-```powershell
-powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
-```
-
-Güncelleme mevcut modelleri ve hafızayı korumak üzere tasarlandı. Yeni dersler onay bekler. Akademi ekranında paketleri inceleyin ve kullanmak istediklerinizi onaylayın.
-
-**Hız ve Eğitim** ekranında Hızlı, Dengeli veya Eğitim profilini seçin. Gece sınavları sunucu saatine göre 01.00–05.00 arasında otomatik başlar. Sabah 07.00'de panelde sonuçlar, konu tekrarları ve kullanılan dersler görünür. Masaüstü bildirimi için tarayıcı izni ve açık panel gerekir. Windows Server kurulumu ve gerçek model performansı henüz doğrulanmadı.
-
-SHA256 · `ad15c50f08704383bc2c9f708f161e0196c3c44e3f36edaadb1bd01996ad4621`
-
-Diğer ZIP dosyaları eski sürümlere aittir.
+SHA256 `e61c0221bc933509d1d24498d35fc28c8cc53c229d8061868f4008273d1f9f61`
