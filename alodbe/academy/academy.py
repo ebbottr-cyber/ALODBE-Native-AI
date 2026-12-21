@@ -484,6 +484,13 @@ class Academy:
                     rate = f"%{row['success_rate'] * 100:.0f}" if row["success_rate"] is not None else "—"
                     lines.append(f"- {row['name']}: cevap {row['answers']}, görev {row['jobs_done']}/"
                                  f"{row['jobs_done'] + row['jobs_failed']}, düzeltme {row['corrections']}, başarı {rate}")
+        from .practice import comparisons
+        results = comparisons(self.memory, start, end)
+        if results:
+            lines += ["", "## Akademi sonuçları (son 50 sınav)"]
+            for r in results:
+                delta = f"{r['delta']:+.1f} puan" if r["delta"] is not None else "ilk ölçüm"
+                lines.append(f"- {r['agent']} · seviye {r['level']} · %{r['score'] * 100:.1f} · {delta}")
         content = "\n".join(lines)
         self.memory.execute("INSERT INTO reports(day, content, created_at) VALUES (?,?,?) ON CONFLICT(day) DO "
                             "UPDATE SET content=excluded.content, created_at=excluded.created_at",

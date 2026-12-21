@@ -10,6 +10,7 @@ import re
 import sqlite3
 import threading
 import time
+from collections import OrderedDict
 from contextlib import contextmanager
 from pathlib import Path
 
@@ -231,6 +232,16 @@ class Memory:
         self.fts = False
         self.migrated_from: int | None = None
         self._migrate()
+        # Yalnızca bu bağlantı için. Mesaj yazmak arama önbelleğini bozmamalı.
+        self._search_cache = OrderedDict()
+        self._revision = None
+        self.cache_hits = 0
+        self.cache_misses = 0
+        self._db.execute("CREATE TEMP TABLE fact_revision (n INTEGER)")
+        self._db.execute("INSERT INTO fact_revision VALUES (0)")
+        for op in ("INSERT", "UPDATE", "DELETE"):
+            self._db.execute(f"CREATE TEMP TRIGGER fact_{op} AFTER {op} ON main.facts "
+                             "BEGIN UPDATE fact_revision SET n=n+1; END")
 
     # -- altyapı -----------------------------------------------------------------
     def _migrate(self):
@@ -427,6 +438,29 @@ class Memory:
         if employee in MANAGERS:
             return "1=1", []
         return "(f.scope='shared' OR (f.scope='employee' AND f.owner=?))", [employee]
+
+    def recall(self, text: str, employee: str, limit: int) -> list[dict]:
+        """Sadece istemler için, uzman ve sorgu kapsamlı sınırlı önbellek."""
+        key = (employee, limit, tuple(self.keywords(text)))
+        if not key[2]:
+            return []
+        with self._lock:
+            revision = (self._db.execute("SELECT n FROM fact_revision").fetchone()[0],
+                        self._db.execute("PRAGMA data_version").fetchone()[0])
+            if self._revision != revision:
+                self._search_cache.clear()
+                self._revision = revision
+            rows = self._search_cache.get(key)
+            if rows is not None and all(r["expires_at"] is None or r["expires_at"] > now() for r in rows):
+                self.cache_hits += 1
+                self._search_cache.move_to_end(key)
+                return [r.copy() for r in rows]
+            self.cache_misses += 1
+            rows = self.search(text, limit=limit, employee=employee)
+            self._search_cache[key] = [r.copy() for r in rows]
+            if len(self._search_cache) > 96:
+                self._search_cache.popitem(last=False)
+            return rows
 
     def search(self, text: str, limit: int = 5, employee: str | None = None) -> list[dict]:
         words = self.keywords(text)

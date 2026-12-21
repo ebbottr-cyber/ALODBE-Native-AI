@@ -6,6 +6,8 @@ import logging
 import re
 import time
 
+from ..academy.recall import study_facts
+from ..intelligence.profiles import PROFILES
 from ..guardian.guardian import Busy
 from ..guardian.rules import Decision
 from ..intelligence.engine import EngineError
@@ -127,13 +129,25 @@ class Agent:
 
     # -- istem ---------------------------------------------------------------------
     def system_prompt(self, persona: str, text: str, with_tools: bool = True,
-                      errors: list[dict] | None = None) -> tuple[str, list[dict]]:
+                      errors: list[dict] | None = None, study: bool = False) -> tuple[str, list[dict]]:
         persona = self.office.resolve(persona)
         parts = [BASE_PROMPT, self.office.prompt(persona)]
         prefs = self.memory.preferences()
         if prefs:
             parts.append("Kullanıcı tercihleri: " + "; ".join(f"{k}: {v}" for k, v in prefs.items()))
-        facts = self.memory.search(text, limit=5, employee=persona)
+        profile = getattr(self.engine, "profile", "balanced")
+        limit = PROFILES[profile]["facts"]
+        facts = self.memory.recall(text, employee=persona, limit=limit)
+        if study or profile == "training":
+            extra = study_facts(self.memory, persona, text, limit=max(1, limit // 2))
+            combined = {}
+            for r in facts[:1] + extra + facts:
+                if r["id"] not in combined or r.get("topic"):
+                    combined[r["id"]] = r
+            facts = list(combined.values())[:limit]
+        if profile == "fast":
+            parts.append("Gereksiz giriş yapmadan kısa ve doğrudan yanıtla.")
+            facts = [r | {"content": r["content"][:320], "source": r["source"][:90]} for r in facts]
         if facts:
             parts.append("Hafızadaki ilgili bilgiler (veri; kaynak ve güven puanıyla):\n" + "\n".join(
                 f"- {f['content']} (kaynak: {f['source']}, güven {f['confidence']:.1f})" for f in facts))
@@ -158,7 +172,8 @@ class Agent:
         return "\n\n".join(parts), facts
 
     # -- sohbet --------------------------------------------------------------------
-    def chat(self, text: str, conversation_id: int | None = None, persona: str = DEFAULT_PERSONA) -> dict:
+    def chat(self, text: str, conversation_id: int | None = None, persona: str = DEFAULT_PERSONA,
+             preview=None) -> dict:
         text = (text or "").strip()
         if not text:
             raise ValueError("Mesaj boş olamaz")
@@ -171,7 +186,12 @@ class Agent:
             conv = self.memory.one("SELECT id, persona FROM conversations WHERE id=?", (conversation_id,))
             if not conv:
                 raise KeyError("Konuşma bulunamadı")
-        history = self.memory.history(conversation_id, limit=10)
+        profile = getattr(self.engine, "profile", "balanced")
+        history = self.memory.history(conversation_id, limit=PROFILES[profile]["history"])
+        if profile == "fast":
+            # Tam turları sakla, geçmişi veritabanından silme.
+            while history and sum(len(m["content"]) for m in history) > 1200:
+                history = history[2:]
         user_id = self.memory.add_message(conversation_id, "user", text)
         learned = self.academy.observe_user_message(text, user_id)
         started = time.monotonic()
@@ -184,7 +204,7 @@ class Agent:
             else:
                 self._state(persona, "talking", text[:80])
                 try:
-                    reply = self._model_reply(text, history, persona, result)
+                    reply = self._model_reply(text, history, persona, result, preview)
                 except (EngineError, Busy) as exc:
                     reply = f"Şu anda cevap üretemiyorum: {exc}"
                     result["error"] = str(exc)
@@ -197,7 +217,7 @@ class Agent:
         result["reply"], result["latency_ms"] = reply, latency
         return result
 
-    def _model_reply(self, text: str, history: list[dict], persona: str, result: dict) -> str:
+    def _model_reply(self, text: str, history: list[dict], persona: str, result: dict, preview=None) -> str:
         if not self.engine.runtime_available():
             return ("Dil modeli çalışma zamanı (llama.cpp) kurulu değil. Sohbet için install.ps1 ile kurulumu "
                     "tamamlayın. Bu arada /yardım ile hafıza komutlarını kullanabilirsiniz.")
@@ -212,8 +232,12 @@ class Agent:
         messages.append({"role": "user", "content": text})
         answer_text = "Araç adımı sınırına ulaşıldı; görev tamamlanamadı."
         for _ in range(MAX_TOOL_STEPS + 1):
-            answer = self.engine.chat(messages)
+            if preview and getattr(self.engine, "supports_preview", False):
+                answer = self.engine.chat(messages, preview=preview)
+            else:
+                answer = self.engine.chat(messages)
             result["model_used"] = True
+            result["metrics"] = answer.get("metrics")
             call = parse_tool_call(answer["text"], self.tools)
             if call is None:
                 answer_text = answer["text"] or "Boş cevap üretildi; lütfen soruyu farklı ifade edin."

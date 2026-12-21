@@ -1,5 +1,13 @@
 # Değişiklik günlüğü
 
+## V1.2.2 — Hız ve Eğitim
+
+- Kalıcı Hızlı, Dengeli ve Eğitim profilleri, sohbet akışı, son yanıt hızı ve profilli ölçüm geçmişi.
+- Ajan bazlı hafıza arama önbelleği, onaylı dersler için yerel konu araması.
+- Elle başlatılan çalışma sırası, varsayılan olarak açık gece tekrarı (01.00–05.00), sabah özeti (07.00), tamamlanan konuların kapatılması.
+- Aynı model ve sorularla yapılan sınavlar için puan farkları ve günlük rapor.
+- Şema 3 korunur. Uygulama ve Akademi güncelleme betikleri 1.2.0 ve 1.2.1 kurulumlarını destekler.
+
 ## V1.2.1 — Akademi düzeltmeleri
 
 - Sınav puanlaması Türkçede yaygın olumsuzluk kalıplarını referans cevapla karşılaştırır. Bu kontrol tüm anlam çelişkilerini yakalayamaz.

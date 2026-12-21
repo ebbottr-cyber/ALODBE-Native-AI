@@ -1,6 +1,6 @@
 # ALODBE ACADEMY V2 — Eğitim raporu (içerik V2.0.0)
 
-Tarih: 2026-12-20. Uygulama: ALODBE Native AI V1.2.0.
+Tarih: 2026-12-20. Uygulama sürümü 1.2.2. Eğitim içeriği V2.0.0.
 
 ## Bu eğitim nedir, ne değildir
 

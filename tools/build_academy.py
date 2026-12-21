@@ -133,7 +133,7 @@ def main(argv: list[str]) -> int:
     office = Office()
     (out / "packs").mkdir(parents=True, exist_ok=True)
     (out / "exams").mkdir(parents=True, exist_ok=True)
-    manifest = {"name": "ALODBE-ACADEMY-V2", "version": "2.0.0", "requires_app": "1.2.0",
+    manifest = {"name": "ALODBE-ACADEMY-V2", "version": "2.0.0", "requires_app": "1.2.2",
                 "fine_tuning": False, "verification_default": VERIFICATION, "targets_per_agent": TARGETS,
                 "agents": {}, "files": {}}
     all_problems = []

@@ -56,6 +56,20 @@ class EngineFakeServerTests(TempRoot):
         # Çıkarım isteği modeli yeniden yükler.
         self.assertTrue(engine.chat([{"role": "user", "content": "tekrar"}])["text"].startswith("Merhaba!"))
 
+    def test_profile_reload_and_stream(self):
+        engine = self.core.engine
+        shutil.copy(self.tmp / "models" / "kucuk.gguf", self.tmp / "models" / "secili.gguf")
+        engine.load("secili.gguf")
+        engine.set_profile("fast")
+        self.assertIsNone(engine.process)
+        previews = []
+        reply = engine.chat([{"role": "user", "content": "selam"}], preview=previews.append)
+        self.assertEqual(reply["model"], "secili.gguf")
+        self.assertIn("2048", reply["text"])
+        self.assertEqual(previews, [reply["text"]])
+        self.assertNotIn("gizli", reply["text"])
+        self.assertEqual(engine.status()["last_metrics"]["tokens_per_second"], 8.25)
+
     def test_path_traversal_rejected(self):
         with self.assertRaises(EngineError):
             self.core.engine.load("../config/alodbe.toml")

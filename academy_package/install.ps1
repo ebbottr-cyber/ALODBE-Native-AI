@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    ALODBE ACADEMY V2 kurulumu: uygulamayı gerekirse V1.2.0'a yükseltir ve eğitim paketlerini
+    ALODBE ACADEMY V2 kurulumu: uygulamayı gerekirse V1.2.2'ye yükseltir ve eğitim paketlerini
     "onay bekliyor" olarak içe aktarır. Hiçbir eğitim kaydı otomatik onaylanmaz.
 
 .DESCRIPTION
@@ -9,14 +9,14 @@
 
     Sıra:
       1. Yönetici yetkisi ve paket bütünlüğü (checksums.sha256)
-      2. Mevcut ALODBE kurulumunu bulma ve uyumluluk (1.0.001 / 1.1.0 / 1.1.1 / 1.2.0)
+      2. Mevcut ALODBE kurulumunu bulma ve uyumluluk (1.0.001 / 1.1.0 / 1.1.1 / 1.2.0 / 1.2.1 / 1.2.2)
       3. Yedek: veritabanı + yapılandırma + install.json -> data\backups\academy-v2-<zaman>
-      4. Sürüm 1.2.0 değilse paket içindeki update.ps1 (kendi yedeği, testleri ve otomatik geri dönüşü vardır)
+      4. Sürüm 1.2.2 değilse paket içindeki update.ps1 (kendi yedeği, testleri ve otomatik geri dönüşü vardır)
       5. Servis kısa süre durdurulur, eğitim paketleri ve sınav soruları içe aktarılır (yalnızca ekleme),
          SQLite bütünlük denetimi; hata olursa veritabanı yedekten geri yüklenir
       6. Servis başlatılır ve verify.ps1 ile doğrulanır
 
-    Yeniden çalıştırmak güvenlidir: sürüm zaten 1.2.0 ise güncelleme atlanır, aynı paketler ikinci kez eklenmez.
+    Yeniden çalıştırmak güvenlidir: sürüm zaten 1.2.2 ise güncelleme atlanır, aynı paketler ikinci kez eklenmez.
     Dokunulmayanlar: models, runtime, kullanıcı hafızası/sohbetleri, 3000 portu, ALODBEBTC/BEALOD/ETRE ve
     diğer tüm servisler. Bu bir model fine-tuning işlemi değildir; model ağırlıkları değişmez.
 .PARAMETER InstallDir
@@ -28,12 +28,12 @@ param([string]$InstallDir = '')
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version 2.0
 $Package = if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Path }
-$AppVersion = '1.2.0'
+$AppVersion = '1.2.2'
 $AppPackage = Join-Path $Package "app\ALODBE-Native-AI-V$AppVersion"
 . (Join-Path $AppPackage 'scripts\common.ps1')
 $Port = 8765
 $Stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
-$Supported = @('1.0.001', '1.1.0', '1.1.1', '1.2.0')
+$Supported = @('1.0.001', '1.1.0', '1.1.1', '1.2.0', '1.2.1', '1.2.2')
 
 Write-Host ''
 Write-Host 'ALODBE ACADEMY V2 kurulumu' -ForegroundColor White

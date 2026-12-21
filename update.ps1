@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    ALODBE-Native-AI güncelleme: V1.0.001 / V1.1.0 / V1.1.1 / V1.2.0 kurulumunu V1.2.1'a yükseltir; veriler korunur.
+    ALODBE-Native-AI güncelleme: V1.0.001 / V1.1.0 / V1.1.1 / V1.2.0 / V1.2.1 kurulumunu V1.2.2'ye yükseltir; veriler korunur.
 
 .DESCRIPTION
     Kullanım (yönetici PowerShell, paketin açıldığı klasörde):
@@ -31,10 +31,10 @@ Set-StrictMode -Version 2.0
 $Package = if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Path }
 . (Join-Path $Package 'scripts\common.ps1')
 
-$Version = '1.2.1'
+$Version = '1.2.2'
 $Port = 8765
 $Stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
-$Supported = @('1.0.001', '1.1.0', '1.1.1', '1.2.0', '1.2.1')
+$Supported = @('1.0.001', '1.1.0', '1.1.1', '1.2.0', '1.2.1', '1.2.2')
 
 Write-Host ''
 Write-Host "ALODBE-Native-AI $Version güncellemesi" -ForegroundColor White

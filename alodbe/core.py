@@ -9,6 +9,7 @@ from logging.handlers import RotatingFileHandler
 from . import VERSION, voice
 from .academy.academy import Academy
 from .academy.training import Training
+from .academy.practice import NightStudy
 from .agent.agent import Agent
 from .agent.tools import Workspace, build_tools
 from .autonomous.scheduler import Scheduler
@@ -74,13 +75,14 @@ class Core:
         self.training = Training(self.memory, self.engine, self.guardian, self.office, self.agent, self.academy)
         self.scheduler = Scheduler(self.memory, config, self.academy, self.guardian)
         self.scheduler.office = self.office
+        self.scheduler.night = NightStudy(self.training)
         self.downloader = Downloader(config.models_dir)
         self.memory.event("sistem", "başlangıç", {"surum": VERSION})
 
     def start_background(self):
-        self.scheduler.start()
-        self.tasks.start()
         self.training.start()
+        self.tasks.start()
+        self.scheduler.start()
 
     def close(self):
         self.scheduler.stop()
@@ -116,7 +118,7 @@ class Core:
             "model_lab": "dataset_export_only (fine-tuning planned)",
             "academy_v2": "active (eğitim paketleri, onay merkezi, seviye sınavları; hafıza tabanlı, fine-tuning değil)",
             "autonomous": "enabled" if self.config.autonomous_enabled else
-                          "disabled (kullanıcı görevleri ve bakım yedeği çalışır; kendi başlattığı görevler kapalı)",
+                          "disabled (kullanıcı görevleri, gece programı ve bakım yedeği bağımsızdır)",
             "voice": voice.status()["status"], "office": "active (10 karakter, 3D ofis tarayıcıda)",
             "datasets": datasets.status(self.memory)["verified_pairs"],
         }

@@ -19,6 +19,7 @@ import urllib.request
 from pathlib import Path
 
 from ..guardian.guardian import GB, Busy, Guardian
+from .profiles import PROFILES, settings_for
 from .textutil import strip_thinking
 
 log = logging.getLogger("alodbe.intelligence")
@@ -46,13 +47,55 @@ def estimate_model_bytes(model_path: Path, context: int) -> int:
     return int(model_path.stat().st_size * 1.05) + KV_PER_1K_CONTEXT * (context // 1024) + PROCESS_OVERHEAD
 
 
+def read_stream(response, preview, reasoning_off=False):
+    """llama-server SSE yanıtını ayrıştır. Araç JSON'u ve düşünme bloklarını önizleme."""
+    raw, finish, usage, timings = "", None, {}, {}
+    last = 0.0
+    for line in response:
+        if not line.startswith(b"data:"):
+            continue
+        data = line[5:].strip()
+        if data == b"[DONE]":
+            break
+        item = json.loads(data)
+        if "error" in item:
+            raise EngineError("Model akış sırasında hata döndürdü")
+        usage = item.get("usage") or usage
+        timings = item.get("timings") or timings
+        choice = (item.get("choices") or [{}])[0]
+        finish = choice.get("finish_reason") or finish
+        delta = choice.get("delta") or {}
+        raw += delta.get("content") or ""
+        # Şablon açılış etiketini gizlemiş olabilir. Belirsiz çıktıyı bitene dek beklet.
+        if not reasoning_off and not re.search(r"</(?:think|thinking|reasoning)>", raw, re.I):
+            continue
+        now = time.monotonic()
+        if now - last < 0.08:
+            continue
+        visible = strip_thinking(re.sub(r"<[^>]*$", "", raw))
+        if len(visible) > 24 and "{" not in visible[:24] and not visible.startswith("`"):
+            preview(visible)
+            last = now
+    if not finish:
+        raise EngineError("Model yanıt akışı tamamlanamadı")
+    return {"choices": [{"message": {"content": raw}, "finish_reason": finish}],
+            "usage": usage, "timings": timings}
+
+
 class LlamaEngine:
+    supports_preview = True
+
     def __init__(self, config, guardian: Guardian):
         self.config = config
         self.guardian = guardian
         self.server_path: Path = config.llama_server
         self.models_dir: Path = config.models_dir
-        self.settings = dict(config.model)
+        self.profile = guardian.memory.get_maintenance("model_profile") or "balanced"
+        if self.profile not in PROFILES:
+            self.profile = "balanced"
+        self.settings = settings_for(config.model, self.profile)
+        self.last_metrics = {}
+        self._resume_model = None
         self.process: subprocess.Popen | None = None
         self.port: int | None = None
         self.model_file: str | None = None
@@ -88,6 +131,8 @@ class LlamaEngine:
         return self.server_path.is_file()
 
     def default_model(self) -> str | None:
+        if self._resume_model:
+            return self._resume_model
         configured = self.settings.get("file") or ""
         if configured:
             return configured
@@ -107,7 +152,7 @@ class LlamaEngine:
 
     def dynamic_threads(self) -> int:
         """Dinamik CPU yönetimi: yapılandırılan iş parçacığı sayısı üst sınırdır; diğer servisler (ör. trading
-        botları) çekirdekleri meşgul ediyorsa model daha az iş parçacığıyla başlatılır (en az 2)."""
+        botları) çekirdekleri meşgul ediyorsa model daha az iş parçacığıyla başlatılır (en az 1)."""
         configured = int(self.settings["threads"])
         try:
             import psutil
@@ -115,7 +160,7 @@ class LlamaEngine:
         except Exception:
             return configured
         idle = sum(1 for value in per_cpu if value < 50)
-        return max(2, min(configured, idle))
+        return min(configured, max(1, idle))
 
     def command(self, model_path: Path, port: int) -> list[str]:
         flags = self.supported_flags()
@@ -138,6 +183,27 @@ class LlamaEngine:
         return cmd
 
     # -- yaşam döngüsü ---------------------------------------------------------------
+    def set_profile(self, profile: str) -> None:
+        """Çıkarım sürerken çalışan modeli değiştirme. Yeni ayarları ilk istekte yükle."""
+        settings = settings_for(self.config.model, profile)
+        if not self.guardian.try_hold_inference():
+            raise Busy("Model şu anda yanıt üretiyor. Yanıt bitince yeniden deneyin.")
+        try:
+            with self.guardian.model_slot(wait_seconds=0):
+                if profile == self.profile:
+                    return
+                self.guardian.memory.set_maintenance("model_profile", profile)
+                if self.state == "ready":
+                    self._resume_model = self.model_file
+                    self._stop_process()
+                self.state, self.model_file, self.loaded_at = "unloaded", None, None
+                self.settings, self.profile = settings, profile
+                self.threads_used = self.last_used = None
+                self.error, self.last_metrics = "", {}
+                self.requests = self.total_latency_ms = 0
+        finally:
+            self.guardian.release_inference()
+
     def status(self) -> dict:
         alive = self.process is not None and self.process.poll() is None
         if self.state == "ready" and not alive:
@@ -149,12 +215,13 @@ class LlamaEngine:
             "model": self.model_file, "default_model": self.default_model(), "pid": self.process.pid if alive else None,
             "context": self.settings["context"], "threads": self.settings["threads"], "threads_used": self.threads_used,
             "loaded_at": self.loaded_at, "last_used": self.last_used, "requests": self.requests,
+            "profile": self.profile, "last_metrics": self.last_metrics, "max_tokens": self.settings["max_tokens"],
             "avg_latency_ms": avg, "error": self.error,
             "idle_unload_minutes": self.settings["idle_unload_minutes"],
         }
 
     def load(self, model_file: str | None = None) -> dict:
-        model_file = model_file or self.default_model()
+        model_file = model_file or self._resume_model or self.default_model()
         if not self.runtime_available():
             raise EngineError("llama.cpp çalışma zamanı bulunamadı (runtime/llama). install.ps1 ile kurun.")
         if not model_file:
@@ -189,6 +256,7 @@ class LlamaEngine:
                     raise EngineError(self.error)
                 if self._health():
                     self.state, self.loaded_at, self.last_used = "ready", time.time(), time.time()
+                    self._resume_model = None
                     log.info("Model hazır: %s (port %s)", path.name, port)
                     return self.status()
                 time.sleep(0.5)
@@ -199,6 +267,7 @@ class LlamaEngine:
     def unload(self) -> dict:
         with self.guardian.model_slot():
             self._stop_process()
+            self._resume_model = None
             self.state, self.model_file, self.loaded_at = "unloaded", None, None
         return self.status()
 
@@ -244,24 +313,35 @@ class LlamaEngine:
                     self.guardian.release_inference()
 
     # -- çıkarım --------------------------------------------------------------------
-    def chat(self, messages: list[dict], max_tokens: int | None = None, temperature: float | None = None) -> dict:
+    def chat(self, messages: list[dict], max_tokens: int | None = None, temperature: float | None = None,
+             preview=None) -> dict:
         with self.guardian.inference_slot():
             if not (self.state == "ready" and self._alive()):
                 self.load()
+            budget = int(max_tokens or self.settings["max_tokens"])
+            if self.profile == "fast":
+                budget = min(budget, self.settings["max_tokens"])
             body = {
-                "messages": messages, "stream": False,
-                "max_tokens": int(max_tokens or self.settings["max_tokens"]),
+                "messages": messages, "stream": preview is not None,
+                "max_tokens": budget,
                 "temperature": float(self.settings["temperature"] if temperature is None else temperature),
                 "chat_template_kwargs": {"enable_thinking": False},
                 "cache_prompt": True,  # ortak sistem istemi önbelleği: cevap süresini kısaltır
             }
+            if preview is not None:
+                body["stream_options"] = {"include_usage": True}
             request = urllib.request.Request(
                 f"http://127.0.0.1:{self.port}/v1/chat/completions", data=json.dumps(body).encode(),
                 headers={"Content-Type": "application/json"}, method="POST")
             started = time.monotonic()
             try:
                 with LOCAL.open(request, timeout=self.settings["request_timeout_seconds"]) as resp:
-                    payload = json.loads(resp.read().decode("utf-8"))
+                    if preview is not None and resp.headers.get_content_type() == "text/event-stream":
+                        payload = read_stream(resp, preview, "--reasoning" in self.supported_flags())
+                    else:
+                        payload = json.loads(resp.read().decode("utf-8"))
+            except ValueError as exc:
+                raise EngineError("Model yanıtı okunamadı") from exc
             except TimeoutError as exc:
                 raise EngineError("Model cevabı zaman aşımına uğradı") from exc
             except urllib.error.HTTPError as exc:
@@ -276,7 +356,15 @@ class LlamaEngine:
             self.requests += 1
             self.total_latency_ms += latency
             usage = payload.get("usage") or {}
-            return {"text": strip_thinking(raw), "latency_ms": latency, "model": self.model_file,
+            tokens = usage.get("completion_tokens")
+            rate = (payload.get("timings") or {}).get("predicted_per_second")
+            measured = isinstance(rate, (float, int)) and 0 < rate < 1e6
+            if not measured:
+                rate = tokens * 1000 / latency if tokens and latency else None
+            self.last_metrics = {"latency_ms": latency, "tokens": tokens, "model": self.model_file,
+                                 "tokens_per_second": round(rate, 2) if rate else None,
+                                 "rate_type": "generation" if measured else "request"}
+            return {"metrics": self.last_metrics, "text": strip_thinking(raw), "latency_ms": latency, "model": self.model_file,
                     "finish_reason": choice.get("finish_reason"), "tokens": usage.get("completion_tokens")}
 
 

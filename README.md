@@ -1,4 +1,4 @@
-# ALODBE Native AI — V1.2.1
+# ALODBE Native AI — V1.2.2
 
 ALODBE, Windows Server üzerinde **tamamen yerel** çalışan, Türkçe konuşan bir yapay zekâ ofisidir.
 Dil modeli doğrudan **llama.cpp** (`llama-server`) ile GGUF dosyasından ve yalnızca CPU üzerinde çalışır.
@@ -11,9 +11,57 @@ On karakterin hepsi tek bir ortak modeli sırayla kullanır.
 > Bu sürümde **olanlar** ve **henüz olmayanlar** ayrı ayrı yazılmıştır. Panel, uygulanmamış özellikleri
 > "planned" olarak gösterir; çalışıyormuş gibi göstermez.
 
-### 1.2.1 kaynak dalı
+## 1.2.2 · Hız ve Eğitim
 
-Bu dal Akademi sınavlarında Türkçe olumsuzluk kalıplarını referansla karşılaştırır. Yöntem kural tabanlıdır ve tam anlam analizi yapmaz. İptal RAM beklemesini keser. Başlamış model çağrısı tamamlanabilir, ancak sonucu kaydedilmez. Önceki puanlar korunur. Aşağıdaki dağıtım paketleri 1.2.0 sürümüne aittir.
+Mevcut kurulumu güncellemek için **ALODBE-Native-AI-V1.2.2-Akademi.zip** arşivini uygulama klasörü dışında açın.
+Yönetici PowerShell'de **ALODBE-ACADEMY-V2** dizinine geçin ve çalıştırın.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
+```
+
+Bu dış betik mevcut uygulamayı yedekler, günceller ve Akademi içeriğini onay bekleyecek şekilde ekler. Eski onaylar korunur.
+GitHub'ın otomatik kaynak arşivinde Windows bağımlılıkları yoktur. Yeni bir makineye ilk kurulum için
+önce bu paket içindeki `app\ALODBE-Native-AI-V1.2.2\install.ps1` betiğini çalıştırın, sonra dış betiği kullanın.
+
+Panelde **Hız ve Eğitim** ekranı tüm ajanların profilini değiştirir. Seçim yeniden başlatmada korunur.
+Çıkarım ve sınav sırasında profil değişmez. Geçişten sonraki ilk istek modeli yeniden yüklediği için daha uzun sürebilir.
+
+| Profil | Bağlam | Varsayılan yanıt üst sınırı | Geçmiş mesaj | Hafıza kaydı |
+|---|---:|---:|---:|---:|
+| Hızlı | 2048 | en çok 256 | 4 | 2 |
+| Dengeli (başlangıç) | TOML | TOML | 10 | 5 |
+| Eğitim | 8192 | 1024 | 14 | 8 |
+
+Hızlı profil 6, Eğitim 10 iş parçacığına kadar kullanabilir. TOML'deki CPU üst sınırı her zaman geçerlidir.
+Hızlı mod geçmişi ve bilgi alıntılarını kısaltır. Uzun sorularda Dengeli veya Eğitim profilini seçin.
+10 GB ve sistem RAM %85 üst sınırları korunur. Yeterli kaynak yoksa Guardian model yüklenmesini engeller.
+Modelin ürettiği yanıtlar önbelleğe alınmaz. Ajan ve sorgu bazlı en fazla 96 hafıza araması tutulur.
+Model izin verdiğinde sohbet önizlemesi akışla gelir. Panel son isteğin üretim hızını veya süre ve token sayısından
+hesaplanan istek ortalamasını gösterir. **Modeller** ekranında aynı modelle her profili ayrı ölçebilirsiniz.
+
+### Tekrarlar ve sonuçlar
+
+1. Akademi ekranında kullanmak istediğiniz dersleri inceleyip ilgili paketi onaylayın.
+2. **Şimdi çalış** düğmesi uygun bir ajanı ve geçilmemiş seviyeyi seçer. Başarısızlıklar için konu bazlı tekrar planı açılır.
+   Sonraki tamamlanmış sınavda bir konudaki soruların tümü doğru olursa o konunun önceki planları kapanır.
+3. Eğitim profili ve tekrar sınavları sözcük, kavram grubu ve konu eşleşmesiyle onaylı derslerden ek bilgi getirir.
+   Bu yerel aramada ayrıca bir embedding modeli kullanılmaz. Sınav referansları isteme eklenmez.
+   Öğrenme hafıza tabanlıdır. Model ağırlıkları değişmez. Puanlama Türkçe olumsuzluk kuralları ve anahtar kelimelerle yapılır.
+4. **Gece sınavları otomatik başlar.** Bu program genel otonom görevlerden bağımsızdır. Uygulama
+   çalışırken sunucu saatine göre 01.00–05.00 arasında onaylı dersleri olan ajanları sırayla çalıştırır.
+   Ajan başına gecede en fazla bir sınav başlar. Başlangıçlar arasında en az 15 dakika vardır.
+   CPU %70 veya üzerindeyse, öncelikli görev ya da model çıkarımı sürüyorsa veya RAM sınırına ulaşılmışsa
+   yeni sınav ertelenir. Saat 05.00 sonrasında yeni soruya geçilmez. Çalışan model isteği tamamlanabilir.
+   Etkin motor profili korunur. Her gece yeni soru üretilmez. Uygun seviye kalmadığında sınav başlatılmaz.
+   Hız ve Eğitim ekranındaki kutuyu kaldırmak otomatik çalışmayı kapatır ve çalışan gece sınavını iptal eder.
+5. **Sabah 07.00** itibarıyla panelde sınavlar, sonuçlar, kullanılan dersler ve tekrar planları gösterilir.
+   Saatler sunucuya aittir. Gece boyunca servis tamamen kapalıysa çalışma kaydı oluşmaz.
+   Gece programı çalıştıysa ama sınav yapılamadıysa özet gerekçeyi gösterir. Bekleyen özetler yeniden
+   başlatma sonrasında da oluşturulur. Okudum düğmesi bildirimi kapatır, son 30 özet panelde kalır.
+6. **Tarayıcı bildirimini aç** düğmesi, desteklenen masaüstü tarayıcılarında tek seferlik izin ister.
+   Panel sekmesi açık ve oturum etkin olmalıdır. Bildirimde ders adları görünebilir. Sekme kapalıysa
+   okunmamış özet panel açıldığında görünür. Harici bir mesaj servisi kullanılmaz.
 
 ## Hedef sistem
 
@@ -45,7 +93,7 @@ Akademi V2, on ajan ve ortak eğitim için hazırlanmış **eğitim paketlerini*
 - **Haftalık rapor** düğmesi `data\reports\haftalik-<tarih>.md` dosyasını yazar. Günlük rapor eskisi gibi çalışır.
 - Komut satırı: `python -m alodbe academy import KLASÖR | status | approve --pack ID | reject --pack ID | rollback [--pack ID]`.
 
-Kurulum `ALODBE-ACADEMY-V2.zip` paketiyle yapılır (içinde `install.ps1`, `verify.ps1`, `rollback.ps1` vardır). Uygulama V1.2.0 değilse paket önce güncelleme yapar.
+Kurulum `ALODBE-Native-AI-V1.2.2-Akademi.zip` paketiyle yapılır (içinde `install.ps1`, `verify.ps1`, `rollback.ps1` vardır). Uygulama V1.2.2 değilse paket önce güncelleme yapar.
 
 ## Telefondan erişim (V1.1.1)
 
@@ -79,10 +127,10 @@ powershell -NoProfile -ExecutionPolicy Bypass -File C:\ALODBE-Native-AI\remote-a
 
 Güvenlik ekranında, bağlantının yerel mi yoksa uzaktan mı olduğu görünür. Uzaktan bağlanıldığında üst çubukta **Çıkış** düğmesi çıkar.
 
-## V1.0.001'den güncelleme (veriler korunur)
+## Yalnızca uygulamayı güncelleme
 
-1. `ALODBE-Native-AI-V1.2.0.zip` dosyasını indirin.
-2. Zip'i **`C:\ALODBE-Native-AI` dışında** bir klasöre çıkarın.
+1. Akademi arşivinin içindeki `app\ALODBE-Native-AI-V1.2.2` klasörünü kullanın.
+2. Bu klasörü **`C:\ALODBE-Native-AI` dışında** bir klasöre çıkarın.
 3. Yönetici PowerShell'de paket klasöründen şunu çalıştırın:
 
 ```powershell
@@ -96,7 +144,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\update.ps1
 3. Güncellemeden önce SQLite bütünlüğünü denetler ve tablo kayıtlarını sayar.
 4. Yeni uygulamayı ve yeni venv'i kurar (çevrimdışı, hash doğrulamalı).
 5. Yapılandırmayı yükseltir: `ram_budget_gb` en fazla 10 olur. Bu adım ayarları yalnızca sıkılaştırır.
-6. Veritabanını şema 1'den şema 2'ye taşır (yalnızca ekleme yapar). Ardından bütünlüğü ve **veri kaybını** denetler: hiçbir tablonun kayıt sayısı azalmamalıdır.
+6. Gerekirse eski veritabanını şema 3'e taşır (yalnızca ekleme yapar). Ardından bütünlüğü ve **veri kaybını** denetler: hiçbir tablonun kayıt sayısı azalmamalıdır.
 7. Regresyon testlerini ve V1.1 testlerini çalıştırır. Testler kalıcı hafızayı, hatadan öğrenmeyi, görev paylaşımını, göçü ve Windows'ta RAM sınırını kapsar.
 8. Servisi başlatır ve dört denetim yapar:
    - sürüm;
@@ -118,7 +166,7 @@ Tek komutla güncelleme için GitHub Release sayfasındaki komutu kullanın.
 ## Yeni kurulum
 
 ```powershell
-cd C:\Kurulum\ALODBE-Native-AI-V1.2.0
+cd C:\Kurulum\ALODBE-Native-AI-V1.2.2
 powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
 ```
 
@@ -238,7 +286,7 @@ Karakterler yakın hedeflere yuvarlanarak gider. Uzak hedeflere itici ışığı
 - Bekletme nedeni Görevler ekranında görünür.
 
 **ALODBE'nin kendi başlattığı görevler**
-- Bunlar (öz-gelişim önerisi gibi) yalnızca `[autonomous] enabled = true` ise çalışır.
+- Öz-gelişim önerileri yalnızca `[autonomous] enabled = true` ise çalışır. Gece sınavlarını Hız ve Eğitim ekranı yönetir.
 
 ## Hafıza (şema v2)
 

@@ -45,19 +45,25 @@ def score_answer(prompt: dict, text: str) -> dict:
 
 def run(engine, memory) -> dict:
     results = []
+    profile = getattr(engine, "profile", "balanced")
+    model = None
     for prompt in PROMPTS:
         answer = engine.chat([{"role": "system", "content": "Türkçe cevap ver."},
                               {"role": "user", "content": prompt["soru"]}], temperature=0.2)
+        if model is None:
+            model = answer["model"]
+        if model != answer["model"] or profile != getattr(engine, "profile", "balanced"):
+            raise ValueError("Ölçüm sırasında model veya profil değişti. Ölçümü tekrarlayın.")
         results.append({"soru": prompt["soru"], "cevap": answer["text"][:600], "sure_ms": answer["latency_ms"]}
                        | score_answer(prompt, answer["text"]))
     summary = {
-        "model": engine.model_file, "context": engine.settings["context"], "questions": len(results),
+        "profile": profile, "model": model, "context": engine.settings["context"], "questions": len(results),
         "average_score": round(sum(r["score"] for r in results) / len(results), 3),
         "average_latency_ms": int(sum(r["sure_ms"] for r in results) / len(results)),
         "thinking_leaks": sum(r["thinking_leak"] for r in results), "results": results, "time": time.time(),
     }
     memory.execute("INSERT INTO evaluations(model, kind, summary, created_at) VALUES (?, 'turkish', ?, ?)",
-                   (engine.model_file or "?", json.dumps(summary, ensure_ascii=False), time.time()))
+                   (model or "?", json.dumps(summary, ensure_ascii=False), time.time()))
     return summary
 
 

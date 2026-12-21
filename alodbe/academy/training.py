@@ -398,7 +398,11 @@ class Training:
         if self._thread:
             self._thread.join(5)
 
-    def schedule_exam(self, agent: str, level: int) -> dict:
+    def schedule_exam(self, agent: str, level: int, *, review=False, night=None) -> dict:
+        with self._control:
+            return self._schedule(agent, level, review, night)
+
+    def _schedule(self, agent, level, review, night):
         agent = agent if agent == COMMON_AGENT else self.office.resolve(agent)
         if level not in LEVELS:
             raise ValueError("Seviye 1-5 olmalı")
@@ -412,9 +416,16 @@ class Training:
         if not self.engine.runtime_available() or not self.engine.default_model():
             raise ValueError("Sınav için kurulu bir dil modeli gerekir (Modeller ekranı); puan uydurulmaz")
         self.guardian.check_new_task()  # %85 sistem RAM veya bütçe aşımı: yeni sınav başlamaz
-        run_id = self.memory.execute(
-            "INSERT INTO exam_runs(agent, level, status, total, threshold, created_at) VALUES (?,?,?,?,?,?)",
-            (agent, level, "queued", total, self.threshold, time.time()))
+        with self.memory.transaction() as db:
+            run_id = db.execute(
+                "INSERT INTO exam_runs(agent, level, status, total, threshold, created_at) VALUES (?,?,?,?,?,?)",
+                (agent, level, "queued", total, self.threshold, time.time())).lastrowid
+            if review:
+                db.execute("INSERT INTO maintenance(key,value) VALUES (?,?)",
+                           (f"review:{run_id}", night or "manual"))
+            if night:
+                db.executemany("INSERT OR REPLACE INTO maintenance(key,value) VALUES (?,?)",
+                               [("night_day", night), ("night_id", str(run_id))])
         self._queue.put(run_id)
         return self.run(run_id)
 
@@ -473,11 +484,13 @@ class Training:
             time.sleep(0.05)
         return False
 
-    def answer(self, agent: str, question: str) -> str:
+    def answer(self, agent: str, question: str, *, studied=None) -> str:
         """Ajanın normal cevap yolu (rol istemi + uzman hafızası + dersler), araçsız ve kayıt tutmadan."""
         persona = "emre" if agent == COMMON_AGENT else agent
-        prompt, _ = self.agent.system_prompt(persona, question, with_tools=False, errors=[])
+        prompt, facts = self.agent.system_prompt(persona, question, with_tools=False, errors=[], study=studied is not None)
         reply = self.engine.chat([{"role": "system", "content": prompt}, {"role": "user", "content": question}])
+        if studied is not None:
+            studied.update(f["topic"] for f in facts if f.get("topic"))
         return reply["text"] or ""
 
     def execute_run(self, run_id: int):
@@ -489,7 +502,9 @@ class Training:
             questions = self.memory.query("SELECT * FROM exam_questions WHERE agent=? AND level=? ORDER BY id",
                                           (run["agent"], run["level"]))
             self.memory.execute("UPDATE exam_runs SET status='running', started_at=?, model=? WHERE id=?",
-                                (time.time(), self.engine.default_model(), run_id))
+                                (time.time(), self.engine.model_file or self.engine.default_model(), run_id))
+        review = self.memory.get_maintenance(f"review:{run_id}")
+        studied = set()
         correct = answered = 0
         failed_topics: dict[str, list[str]] = {}
         for q in questions:
@@ -498,6 +513,11 @@ class Training:
                 with self._control:
                     if self._interrupted(run_id):
                         return
+                    if review and review != "manual":
+                        now = dt.datetime.now()
+                        if now.date().isoformat() != review or not 1 <= now.hour < 5:
+                            self.cancel(run_id)
+                            return
                 try:
                     self.guardian.check_new_task()
                     break
@@ -511,10 +531,13 @@ class Training:
                 if self._interrupted(run_id):
                     return
             started = time.monotonic()
-            text = self.answer(run["agent"], q["question"])
+            text = (self.answer(run["agent"], q["question"], studied=studied) if review
+                    else self.answer(run["agent"], q["question"]))
             with self._control:
                 if self._interrupted(run_id):
                     return
+                if review and studied:
+                    self.memory.set_maintenance(f"studied:{run_id}", json.dumps(sorted(studied), ensure_ascii=False))
                 keywords = json.loads(q["keywords"])
                 hits, ok = grade_answer(text, keywords, q["reference"], q["min_hits"])
                 answered += 1
@@ -531,10 +554,20 @@ class Training:
                 return
             score = correct / answered if answered else 0.0
             passed = answered == len(questions) and score >= run["threshold"]
-            self.memory.execute("UPDATE exam_runs SET status='done', score=?, passed=?, finished_at=? WHERE id=?",
-                                (score, int(passed), time.time(), run_id))
+            with self.memory.transaction() as db:
+                for topic in {q["topic"] for q in questions} - failed_topics.keys():
+                    db.execute("UPDATE retraining_plans SET status='done' WHERE status='open' "
+                               "AND agent=? AND level=? AND topic=? AND run_id<?",
+                               (run["agent"], run["level"], topic, run_id))
+                db.execute("UPDATE exam_runs SET status='done', score=?, passed=?, finished_at=? WHERE id=?",
+                           (score, int(passed), time.time(), run_id))
         for topic, qids in failed_topics.items():
             self._plan_retraining(run["agent"], run["level"], topic, run_id, qids)
+        if review and review != "manual":
+            try:
+                self.academy.daily_report()
+            except OSError:
+                log.exception("Gece raporu diske yazılamadı")
         self.memory.event("akademi_v2", f"sınav bitti: {run['agent']} seviye {run['level']}",
                           {"puan": round(score * 100), "gecti": passed})
 

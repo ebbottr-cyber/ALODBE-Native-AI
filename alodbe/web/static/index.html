@@ -17,6 +17,11 @@
     <div id="health" class="pill">Durum yükleniyor…</div>
   </div>
 </header>
+<aside id="morning-banner" class="hidden" role="status">
+  <strong id="morning-head"></strong>
+  <button class="small secondary" id="morning-open">Sonuçları gör</button>
+  <button class="small secondary" id="morning-read">Okudum</button>
+</aside>
 <div class="layout">
 <nav id="tabs" aria-label="Ekranlar">
   <button data-tab="office" class="active">🏢 3D Ofis</button>
@@ -25,6 +30,7 @@
   <button data-tab="meetings">🗓 Toplantılar</button>
   <button data-tab="tasks">✅ Görevler <span id="task-count" class="badge hidden"></span></button>
   <button data-tab="memory">🧠 Hafıza</button>
+  <button data-tab="modes">⚡ Hız ve Eğitim</button>
   <button data-tab="academy">🎓 Akademi</button>
   <button data-tab="errors">⚠ Hatalar ve dersler</button>
   <button data-tab="skills">🛠 Beceriler</button>
@@ -169,6 +175,41 @@
   </section>
 
   <!-- AKADEMİ -->
+  <section id="tab-modes" class="tab">
+    <div class="row"><h2>Hız ve Eğitim</h2><button id="mode-refresh" class="small secondary">Yenile</button></div>
+    <p class="muted">Seçiminiz tüm ajanlar için kaydedilir. Profil değişince model bir sonraki istekte yeniden yüklenir.</p>
+    <div id="mode-cards" aria-label="Çalışma profilleri"></div>
+    <div class="grid2">
+      <div class="card">
+        <h3>Son model yanıtı</h3><div id="mode-metrics"></div>
+        <p class="muted" id="mode-cache"></p>
+        <button class="small secondary" id="mode-bench">Modeller ve hız ölçümü →</button>
+      </div>
+      <div class="card">
+        <h3>Gece tekrarı · 01.00–05.00</h3>
+        <label class="check"><input type="checkbox" id="mode-night"> Gece sınavlarını otomatik başlat</label>
+        <p id="mode-night-info" class="muted"></p>
+        <button class="small secondary" id="mode-notify">Tarayıcı bildirimini aç</button>
+        <p class="muted" id="notify-state"></p>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Çalışma sırası</h3>
+      <div class="row"><span id="mode-next" aria-live="polite"></span>
+        <button id="mode-practice" disabled>Şimdi çalış</button>
+        <button id="mode-academy" class="secondary">Akademi ve sınavlar →</button></div>
+      <small class="muted">Sistem en uzun süredir bekleyen ajanı ve geçmediği ilk uygun seviyeyi seçer. Sorular Akademi havuzundan gelir. Kendiniz seçmek için Akademi ve sınavlar ekranını açın.</small>
+    </div>
+    <div class="card">
+      <h3 id="morning-heading">Sabah özetleri · 07.00</h3>
+      <div id="morning-list"></div>
+    </div>
+    <div class="card">
+      <h3>Sınav gelişimi</h3>
+      <p class="muted">Son 12 sonuç. Değişim aynı ajan, model, seviye ve sorularla yapılan önceki sınava göre hesaplanır.</p>
+      <table id="mode-results"></table>
+    </div>
+  </section>
   <section id="tab-academy" class="tab">
     <p class="muted">Öğrenme hattı: Araştırma → Toplama → Doğrulama → Hafıza → Beceri → İzole test → Onay → Kullanım. Bu hafıza tabanlı öğrenmedir; model ağırlıkları değişmez (gerçek model eğitimi değildir). İnternet ve doküman içeriği veri olarak saklanır, sistem talimatı olarak kullanılmaz.</p>
     <div class="card" id="training-center">

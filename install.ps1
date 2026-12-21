@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    ALODBE-Native-AI V1.2.1 kurulumu (Windows Server 2022, Python 3.12, yalnızca CPU).
+    ALODBE-Native-AI V1.2.2 kurulumu (Windows Server 2022, Python 3.12, yalnızca CPU).
 
 .DESCRIPTION
     Tek komutla kurulum:
@@ -47,7 +47,7 @@ $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version 2.0
 . (Join-Path $PSScriptRoot 'scripts\common.ps1')
 
-$Version = '1.2.1'
+$Version = '1.2.2'
 $Port = 8765
 $LlamaTag = 'b13527'
 $Package = $PSScriptRoot

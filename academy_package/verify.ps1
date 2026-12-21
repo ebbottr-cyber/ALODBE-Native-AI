@@ -6,7 +6,7 @@
     Kullanım (PowerShell, ALODBE-ACADEMY-V2 klasöründe):
         powershell -NoProfile -ExecutionPolicy Bypass -File .\verify.ps1
 
-    Denetimler: paket bütünlüğü, kurulu sürüm (1.2.0), veritabanı şeması (3) ve SQLite bütünlüğü,
+    Denetimler: paket bütünlüğü, kurulu sürüm (1.2.2), veritabanı şeması (3) ve SQLite bütünlüğü,
     içe aktarılan paket/kayıt/soru sayılarının manifest ile eşleşmesi, onaylanmamış kayıtların etkin
     hafızada olmaması, servis sağlığı ve Akademi V2 uç noktası. Başarısız denetim varsa çıkış kodu 1'dir.
 #>
@@ -16,7 +16,7 @@ param([string]$InstallDir = '')
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version 2.0
 $Package = if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Path }
-$AppVersion = '1.2.0'
+$AppVersion = '1.2.2'
 . (Join-Path $Package "app\ALODBE-Native-AI-V$AppVersion\scripts\common.ps1")
 $Port = 8765
 $failures = New-Object System.Collections.Generic.List[string]

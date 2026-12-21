@@ -1,3 +1,19 @@
+# Native AI 1.2.2 — Hız ve Eğitim doğrulaması
+
+- Linux x86_64 ve Python 3.12 ile `python -m unittest discover -s tests -t . -v` çalıştırıldı.
+- 161 testten 158 tanesi geçti. Hata yok. Gerçek llama-server ve GGUF gerektiren iki test ile
+  Windows Job Object testi atlandı. Windows Server üzerinde kurulum, güncelleme ve gerçek Qwen hızı doğrulanmadı.
+- Yeni kontroller profil değişimi, seçili modeli koruma, akış, gecikme, önbellek kapsamı ve geçersizleştirme,
+  onay ve geri alma, gece saatleri ve kaynak denetimi, tekrar ve puan farklarını kapsar.
+- Chromium'da betikli modelle üç profil, sohbet ve onay sonrası çalışma, sabah özeti, tarayıcı bildirim çağrısı ve okundu durumu sınandı. 390 piksel genişliğinde ana alan taşmadı.
+- 540 onaylı ders bulunan geçici SQLite veritabanında aynı ARIN sorgusunun 500 tekrarlı 5 turdaki medyanı
+  doğrudan FTS ile 349,61 µs, sıcak önbellekle 7,16 µs oldu. Bu bir model veya uçtan uca sohbet ölçümü değildir.
+- Akademi içeriği 11 paket, 540 kayıt ve 213 ayrı sınav sorusudur. İçerik sürümü 2.0.0 olarak kaldı.
+
+---
+
+## Arşiv · Aşağıdaki sonuçlar önceki 1.2.0 sürümüne aittir
+
 # ALODBE ACADEMY V2 — Test sonuçları
 
 Tarih: 2026-12-20. Bu dosyadaki sonuçlar gerçekten çalıştırılmış testlerin sonuçlarıdır. Çalıştırılamayanlar **NOT_RUN** olarak işaretlidir.

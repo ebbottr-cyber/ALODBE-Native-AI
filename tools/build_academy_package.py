@@ -1,4 +1,4 @@
-"""ALODBE-ACADEMY-V2.zip paketini oluşturur.
+"""Uygulama sürümüne göre adlandırılmış Akademi paketini oluşturur.
 
 Kullanım: python tools/build_academy_package.py --wheelhouse <windows tekerlek klasörü> [--out dist]
 
@@ -63,7 +63,7 @@ def main() -> int:
     files = sorted(p for p in stage.rglob("*") if p.is_file())
     lines = [f"{sha256(p)}  {p.relative_to(stage).as_posix()}" for p in files]
     (stage / "checksums.sha256").write_text("\n".join(lines) + "\n", encoding="utf-8")
-    target = out / f"{NAME}.zip"
+    target = out / f"{APP_NAME}-Akademi.zip"
     target.unlink(missing_ok=True)
     with zipfile.ZipFile(target, "w", zipfile.ZIP_DEFLATED, compresslevel=9) as archive:
         for path in sorted(p for p in stage.rglob("*") if p.is_file()):

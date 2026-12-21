@@ -14,7 +14,7 @@ from alodbe.core import Core
 from alodbe.web.app import create_app
 
 
-def scripted_chat(messages, max_tokens=None, temperature=None):
+def scripted_chat(messages, max_tokens=None, temperature=None, preview=None):
     """Plan istemine uzman ataması, diğer istemlere kısa cevap verir; adımlar gözle izlenebilsin diye yavaştır."""
     prompt = messages[-1]["content"]
     time.sleep(1.5)

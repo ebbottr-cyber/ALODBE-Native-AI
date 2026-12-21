@@ -10,7 +10,7 @@
     İsteğe bağlı: veritabanını install.ps1'in aldığı yedekten geri yükleme. Yedekten SONRA yapılan sohbetler,
     öğrenilen bilgiler ve görevler kaybolur; bu yüzden açık onay ("EVET") istenir.
         powershell -NoProfile -ExecutionPolicy Bypass -File .\rollback.ps1 -VeritabaniYedegi
-    Uygulama sürümü bu betikle düşürülmez (V1.2.0 kalır). Önceki uygulama kopyası kurulum klasöründe
+    Uygulama sürümü bu betikle düşürülmez (V1.2.2 kalır). Önceki uygulama kopyası kurulum klasöründe
     app.prev-<zaman> olarak saklanır.
 #>
 [CmdletBinding()]
@@ -19,7 +19,7 @@ param([string]$InstallDir = '', [switch]$VeritabaniYedegi, [string]$Yedek = '')
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version 2.0
 $Package = if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Path }
-. (Join-Path $Package 'app\ALODBE-Native-AI-V1.2.0\scripts\common.ps1')
+. (Join-Path $Package 'app\ALODBE-Native-AI-V1.2.2\scripts\common.ps1')
 $Port = 8765
 
 Write-Host ''

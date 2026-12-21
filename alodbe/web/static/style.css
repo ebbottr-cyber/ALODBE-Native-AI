@@ -129,3 +129,26 @@ a { color: var(--accent); }
 .login-card input { font-size: 16px; padding: 10px; }
 .login-card button { padding: 10px; font-size: 15px; }
 .login-error { color: var(--bad); margin: 0; }
+
+#mode-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 18px 0; }
+.mode-card { display: flex; flex-direction: column; gap: 10px; text-align: left; line-height: 1.45;
+  padding: 18px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; color: var(--text); }
+.mode-card strong, #mode-metrics strong { font-size: 19px; }
+.mode-card small { margin-top: auto; color: #b3bfd3; }
+.mode-card:hover, .mode-card[aria-pressed=true] { border-color: var(--accent); background: #1b2c4b; }
+.mode-card[aria-pressed=true] strong, #mode-metrics strong { color: #80e8cd; }
+#tab-modes { max-width: 1200px; margin: auto; }
+#tab-modes .grid2 { grid-template-columns: repeat(2, minmax(0,1fr)); }
+#mode-next { margin-right: auto; }
+#mode-metrics { overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  #mode-cards, #tab-modes .grid2 { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .mode-card { padding: 12px; gap: 4px; }
+}
+#morning-banner { display: flex; align-items: center; gap: 10px; padding: 9px 16px; flex-wrap: wrap;
+  background: #132e36; border-bottom: 1px solid #286361; color: #96efda; }
+#morning-head { margin-right: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+#morning-list details { line-height: 1.6; margin: 8px 0; overflow-wrap: anywhere; }
+#morning-list summary { cursor: pointer; color: #96efda; }
+#morning-list article { margin-top: 12px; border-left: 2px solid var(--line); padding-left: 12px; }
+#morning-list article div { color: #b3bfd3; }

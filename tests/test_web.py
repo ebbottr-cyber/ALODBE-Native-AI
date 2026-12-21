@@ -45,6 +45,21 @@ class WebTests(TempRoot):
             payload = data.decode("utf-8", "replace")
         return resp.status, payload, resp.headers
 
+    def test_work_mode_and_chat_stream(self):
+        url = "/api/work-mode"
+        self.assertEqual(self.request("GET", url)[1]["profile"], "balanced")
+        self.assertEqual(self.request("POST", url+"/profile", {"profile":"fast"}, {"X-ALODBE":""})[0], 403)
+        self.assertEqual(self.request("POST", url+"/profile", {"profile":"fast"})[0], 200)
+        self.assertEqual(self.request("GET", url)[1]["profile"], "fast")
+        self.assertTrue(self.request("POST", url+"/night", {"enabled":True})[1]["enabled"])
+        self.assertEqual(self.request("GET", url+"/morning?unread=true")[1], [])
+        self.assertEqual(self.request("POST", url+"/morning/2026-01-01/read")[0], 404)
+        self.assertEqual(self.request("POST", url+"/practice")[0], 400)
+        code, data, _ = self.request("POST", "/api/chat/stream", {"message": "/yardım"})
+        self.assertEqual(code, 200)
+        self.assertIn("/hatırla", data["result"]["reply"])
+        self.assertEqual(self.core.memory.message(data["result"]["message_id"])["content"], data["result"]["reply"])
+
     def test_health_and_security_headers(self):
         status, health, headers = self.request("GET", "/api/health")
         self.assertEqual(status, 200)

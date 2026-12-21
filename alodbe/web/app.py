@@ -6,17 +6,22 @@ Telefondan erişim yalnızca Tailscale (tailscale serve) üzerinden ve şifreli 
 """
 from __future__ import annotations
 
+import asyncio
+import json
 import mimetypes
 import time
 from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import Body, FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, StreamingResponse
+from starlette.concurrency import run_in_threadpool
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
 from .. import VERSION, voice
+from ..academy.practice import comparisons, next_lesson, schedule_practice
+from ..intelligence.profiles import profiles
 from ..backup import create_backup, list_backups
 from ..guardian.guardian import Busy
 from ..intelligence import benchmark, catalog
@@ -29,6 +34,14 @@ STATIC = Path(__file__).with_name("static")
 mimetypes.add_type("text/javascript", ".js")
 mimetypes.add_type("text/css", ".css")
 LOG_FILES = {"alodbe": "alodbe.log", "llama-server": "llama-server.log"}
+
+
+class ProfileIn(BaseModel):
+    profile: str = Field(max_length=16)
+
+
+class NightIn(BaseModel):
+    enabled: bool = Field(strict=True)
 
 
 class ChatIn(BaseModel):
@@ -284,6 +297,39 @@ def create_app(core, on_shutdown=None) -> FastAPI:
     def chat(body: ChatIn):
         return guarded(core.agent.chat, body.message, body.conversation_id, body.persona)
 
+    @app.post("/api/chat/stream")
+    async def stream_chat(body: ChatIn):
+        # Son önizleme yeterli. Yavaş istemcide ara metinler bellekte birikmez.
+        async def events():
+            loop = asyncio.get_running_loop()
+            previews = asyncio.Queue(maxsize=1)
+
+            def publish(text):
+                if previews.full():
+                    previews.get_nowait()
+                previews.put_nowait(text)
+
+            def preview(text):
+                if not loop.is_closed():
+                    loop.call_soon_threadsafe(publish, text)
+
+            task = asyncio.create_task(run_in_threadpool(guarded, core.agent.chat, body.message,
+                                                          body.conversation_id, body.persona, preview))
+            task.add_done_callback(lambda t: publish(None))
+            try:
+                while True:
+                    part = await previews.get()
+                    if part is None:
+                        break
+                    yield json.dumps({"preview": part}) + "\n"
+                yield json.dumps({"result": await task}) + "\n"
+            except HTTPException as exc:
+                yield json.dumps({"error": str(exc.detail)}) + "\n"
+            finally:
+                if not task.done():
+                    task.cancel()
+        return StreamingResponse(events(), media_type="application/x-ndjson")
+
     @app.post("/api/feedback")
     def feedback(body: FeedbackIn):
         return guarded(core.academy.record_feedback, body.message_id, body.positive, body.note)
@@ -522,6 +568,40 @@ def create_app(core, on_shutdown=None) -> FastAPI:
         return guarded(datasets.export, core.memory, core.config.data_dir / "datasets")
 
     # -- modeller -------------------------------------------------------------------
+    @app.get("/api/work-mode")
+    def work_mode():
+        engine = core.engine
+        return {"profile": getattr(engine, "profile", "balanced"), "profiles": profiles(core.config.model),
+                "metrics": getattr(engine, "last_metrics", {}), "cache_hits": core.memory.cache_hits,
+                "cache_misses": core.memory.cache_misses, "night": core.scheduler.night.status(),
+                "next": next_lesson(core.memory), "comparisons": comparisons(core.memory)[:12],
+                "active": core.memory.one("SELECT id, agent, level, answered, total FROM exam_runs "
+                                          "WHERE status IN ('queued','running') ORDER BY id LIMIT 1")}
+
+    @app.post("/api/work-mode/profile")
+    def set_profile(body: ProfileIn):
+        with core.training._control:
+            if core.memory.one("SELECT id FROM exam_runs WHERE status IN ('queued','running') LIMIT 1"):
+                raise HTTPException(409, "Sınav bitince profili değiştirebilirsiniz.")
+            guarded(core.engine.set_profile, body.profile)
+        return {"profile": core.engine.profile}
+
+    @app.get("/api/work-mode/morning")
+    def morning(unread: bool = False):
+        return core.scheduler.night.reports(unread)
+
+    @app.post("/api/work-mode/morning/{day}/read")
+    def read_morning(day: str):
+        return guarded(core.scheduler.night.acknowledge, day)
+
+    @app.post("/api/work-mode/night")
+    def set_night(body: NightIn):
+        return guarded(core.scheduler.night.enable, body.enabled)
+
+    @app.post("/api/work-mode/practice")
+    def start_practice():
+        return guarded(schedule_practice, core.training)
+
     @app.get("/api/models")
     def models():
         return {"engine": core.engine.status(), "installed": core.engine.installed_models(),

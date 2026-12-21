@@ -1,6 +1,6 @@
 """ALODBE Autonomous: zamanlanmış görevler.
 
-Bakım (günlük otomatik yedek) her zaman çalışır. Otonom görevler (günlük gelişim raporu)
+Gece sınavları kendi panel ayarını kullanır. Günlük yedek her zaman çalışır. Otonom görevler (günlük gelişim raporu)
 yapılandırmada autonomous.enabled = true olmadıkça çalışmaz ve yalnızca yerleşik, güvenli
 işleri yapar: ağ erişimi, dosya silme veya model dışı eylem içermez.
 """
@@ -24,6 +24,7 @@ class Scheduler:
         self.guardian = guardian
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
+        self.night = None
         self.last_runs: dict[str, float] = {}
 
     def start(self):
@@ -71,9 +72,17 @@ class Scheduler:
                 proposals = self.academy.propose_improvements(limit=2)
                 self.memory.event("beceri", "kendi kendini geliştirme", {"oneri": len(proposals)})
                 ran.append("self_improvement")
+
         except Exception as exc:  # Zamanlayıcı ana süreci düşürmemeli.
             log.warning("Zamanlanmış görev çalışmadı: %s", exc)
             self.memory.guardian_event("scheduler_error", str(exc))
+        # Yedek veya öneri hatası sabah bildirimini engellemesin.
+        try:
+            if self.night and self.night.tick(now):
+                ran.append("night_study")
+        except Exception as exc:
+            log.exception("Gece programı çalışmadı")
+            self.memory.guardian_event("night_study_error", str(exc))
         for name in ran:
             self.last_runs[name] = time.time()
         return ran

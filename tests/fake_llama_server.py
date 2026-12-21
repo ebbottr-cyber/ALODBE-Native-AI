@@ -31,6 +31,17 @@ class Handler(BaseHTTPRequestHandler):
         body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
         text = "<think>gizli düşünce</think>Merhaba! " + json.dumps(
             {"thinking": body.get("chat_template_kwargs"), "argv": sys.argv[1:]})
+        if body.get("stream"):
+            text = "<think>gizli</think>Merhaba! Etkin bağlam uzunluğu " + args["-c"]
+            self.send_response(200)
+            self.send_header("Content-Type", "text/event-stream")
+            self.end_headers()
+            events = [{"choices": [{"delta": {"content": text}, "finish_reason": "stop"}]},
+                      {"usage": {"completion_tokens": 4}, "timings": {"predicted_per_second": 8.25}}]
+            for event in events:
+                self.wfile.write(b"data: " + json.dumps(event).encode() + b"\n\n")
+            self.wfile.write(b"data: [DONE]\n\n")
+            return
         self.send(200, {"choices": [{"message": {"content": text}, "finish_reason": "stop"}],
                         "usage": {"completion_tokens": 4}})
 

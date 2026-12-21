@@ -180,6 +180,7 @@ function messageNode(role, text, meta = {}, persona) {
   if (role === "assistant" && meta.id) {
     box.append(el("div", { class: "meta" },
       meta.latency ? `${(meta.latency / 1000).toFixed(1)} sn` : "",
+      meta.rate ? "· " + meta.rate + " token/sn" : "",
       meta.memory && meta.memory.length ? `· hafıza: ${meta.memory.length}` : "",
       meta.feedback === 1 ? "· 👍" : meta.feedback === -1 ? "· 👎" : "",
       el("button", { title: "Faydalı", onclick: () => feedback(meta.id, true) }, "👍"),
@@ -202,11 +203,40 @@ async function correct(id) {
   if (!answer) return;
   await run(null, async () => { await api("/api/corrections", "POST", { message_id: id, correct_answer: answer }); toast("Düzeltme öğrenildi: benzer sorularda kullanılacak."); });
 }
+async function streamChat(body, container) {
+  const response = await fetch("/api/chat/stream", { method: "POST",
+    headers: { "X-ALODBE": "1", "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  if (response.status === 401) location.href = "/login";
+  if (!response.ok) throw new Error("Yanıt alınamadı (" + response.status + ")");
+  const preview = el("div", { class: "msg assistant muted" }, "Yanıt hazırlanıyor…");
+  container.append(preview);
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      if (done) throw new Error("Yanıt akışı kesildi. Konuşma geçmişini kontrol edin.");
+      buffer += decoder.decode(value, { stream: true });
+      const lines = buffer.split("\n");
+      buffer = lines.pop();
+      for (const line of lines) {
+        if (!line) continue;
+        const event = JSON.parse(line);
+        if (event.error) throw new Error(event.error);
+        if (event.result) return event.result;
+        preview.textContent = event.preview;
+        container.scrollTop = container.scrollHeight;
+      }
+    }
+  } finally { preview.remove(); reader.releaseLock(); }
+}
+
 async function sendChat(text, persona, convId, container, button) {
   addMessage(container, "user", text);
   return run(button, async () => {
-    const r = await api("/api/chat", "POST", { message: text, conversation_id: convId, persona });
-    addMessage(container, "assistant", r.reply, { id: r.message_id, latency: r.latency_ms, memory: r.used_memory }, persona);
+    const r = await streamChat({ message: text, conversation_id: convId, persona }, container);
+    addMessage(container, "assistant", r.reply, { id: r.message_id, latency: r.latency_ms, memory: r.used_memory, rate: r.metrics?.tokens_per_second }, persona);
     if (r.learned && r.learned.length) toast("Öğrenilen tercih: " + r.learned.map((l) => `${l.key}=${l.value}`).join(", "));
     if (r.errors_checked && r.errors_checked.some((x) => x.repeated)) toast("Uyarı: daha önce düzeltilmiş bir hata tekrarlandı (kaydedildi).", true);
     if (voice.speakReplies && $("speak-replies").checked) voice.speak(r.reply, persona);
@@ -492,6 +522,62 @@ const KIND_TR = { fact: "bilgi", qa: "soru-cevap", scenario: "senaryo", error: "
 const agentName = (id) => (id === "ortak" ? "Ortak eğitim" : name(id));
 const pct = (v) => (v === null || v === undefined ? "—" : `%${Math.round(v * 100)}`);
 
+const modeNotes = {
+  fast: "Kısa yanıtlar, son 4 mesaj ve 2 hafıza kaydı.",
+  balanced: "Mevcut model ayarları, son 10 mesaj ve 5 hafıza kaydı.",
+  training: "Konu araması, son 14 mesaj ve 8 hafıza kaydı."
+};
+let modeTimer;
+async function loadModes() {
+  clearTimeout(modeTimer);
+  const data = await api("/api/work-mode");
+  if (current !== "modes") return;
+  const { active, night, next, metrics: m } = data;
+  $("mode-cards").replaceChildren(...Object.entries(data.profiles).map(([key, profile]) => {
+    const selected = key === data.profile;
+    return el("button", { class: "mode-card", "aria-pressed": String(selected),
+      disabled: !!active, onclick: e => run(e.currentTarget, async () => {
+        if (selected) return;
+        await api("/api/work-mode/profile", "POST", { profile: key });
+        await loadModes(); refreshHealth(); toast("Profil kaydedildi.");
+      }) }, el("strong", {}, profile.name, selected ? "  ✓" : ""),
+      el("span", {}, modeNotes[key]),
+      el("small", {}, "En fazla " + profile.threads + " iş parçacığı · " + profile.context + " bağlam · " + profile.max_tokens + " yanıt tokeni"));
+  }));
+  $("mode-metrics").replaceChildren(
+    el("strong", {}, m.tokens_per_second ? m.tokens_per_second + " token/sn" : "Henüz hız ölçümü yok"),
+    el("p", {}, m.model ? m.model + " · " + (m.latency_ms / 1000).toFixed(2) + " sn · " +
+      (m.rate_type === "generation" ? "üretim hızı" : "istek ortalaması") : "İlk model yanıtından sonra burada görünür."));
+  $("mode-cache").textContent = "Hafıza aramaları · " + data.cache_hits + " önbellekten / " +
+    (data.cache_hits + data.cache_misses) + " toplam";
+  $("mode-night").checked = night.enabled;
+  $("mode-night-info").textContent = "Sunucu saatine göre her ajan için gecede en fazla bir sınav. Başlangıçlar arasında en az 15 dakika var. Son sınav " + (night.last_day || "yok") + ".";
+  notifyState();
+  $("mode-practice").disabled = !!active || !next;
+  $("mode-next").textContent = active ? agentName(active.agent) + " · Seviye " + active.level +
+    " · " + active.answered + "/" + active.total + " soru"
+    : next ? agentName(next.agent) + " · Seviye " + next.level +
+      (next.previous_score == null ? " · İlk sınav" : " · Tekrar (önceki " + pct(next.previous_score) + ")") :
+      "Çalışılacak seviye yok. Akademi ekranından paket onaylarını kontrol edin.";
+  table("mode-results", ["Ajan", "Seviye", "Önceki", "Sonuç", "Değişim", "Bitiş"],
+    data.comparisons.map(r => [agentName(r.agent), r.level, pct(r.before_score), pct(r.score),
+      r.delta == null ? "—" : (r.delta > 0 ? "+" : "") + r.delta + " puan", fmtTime(r.finished_at)]));
+  if (active) modeTimer = setTimeout(() => loaders.modes(), 3500);
+}
+loaders.modes = () => run(null, async () => { await loadModes(); await showReports(); });
+$("mode-night").addEventListener("change", e => run(e.target, async () => {
+  try { await api("/api/work-mode/night", "POST", { enabled: e.target.checked }); }
+  finally { await loadModes(); }
+}));
+$("mode-practice").addEventListener("click", () => run(null, async () => {
+  $("mode-practice").disabled = true;
+  try { await api("/api/work-mode/practice", "POST"); toast("Çalışma sıraya alındı."); }
+  finally { await loadModes(); }
+}));
+$("mode-refresh").addEventListener("click", loaders.modes);
+$("mode-academy").addEventListener("click", () => show("academy"));
+$("mode-bench").addEventListener("click", () => show("models"));
+
 async function loadTraining() {
   const [st, packs, exams, plans] = await Promise.all([api("/api/academy/v2/status"), api("/api/academy/v2/packs"),
     api("/api/academy/v2/exams"), api("/api/academy/v2/retraining")]);
@@ -666,8 +752,8 @@ loaders.models = async () => {
   const d = m.download;
   $("download").textContent = d.status === "idle" ? "" : `İndirme: ${d.model || ""} · ${d.status}` +
     (d.total ? ` · %${((100 * d.downloaded) / d.total).toFixed(1)}` : d.downloaded ? ` · ${fmtGB(d.downloaded)}` : "") + (d.error ? ` · ${d.error}` : "");
-  table("evals", ["Zaman", "Model", "Ortalama puan", "Ort. süre", "Düşünme sızıntısı"], m.evaluations.map((v) => [fmtTime(v.created_at), v.model,
-    v.summary.average_score, `${(v.summary.average_latency_ms / 1000).toFixed(1)} sn`, v.summary.thinking_leaks]));
+  table("evals", ["Zaman", "Model", "Profil", "Ortalama puan", "Ort. süre", "Düşünme sızıntısı"], m.evaluations.map((v) => [fmtTime(v.created_at), v.model,
+    ({fast:"Hızlı",balanced:"Dengeli",training:"Eğitim"})[v.summary.profile] || "—", v.summary.average_score, `${(v.summary.average_latency_ms / 1000).toFixed(1)} sn`, v.summary.thinking_leaks]));
   if (d.status === "downloading" || d.status === "starting") setTimeout(() => { if (current === "models") loaders.models(); }, 3000);
 };
 async function download(c) {
@@ -737,6 +823,71 @@ $("log-name").addEventListener("change", () => run(null, loaders.logs));
 $("backup-btn").addEventListener("click", (e) => run(e.target, async () => { const r = await api("/api/backup", "POST"); toast("Yedek: " + r.path); loaders.logs(); }));
 
 $("logout-btn").addEventListener("click", () => run(null, async () => { await api("/api/logout", "POST"); location.href = "/login"; }));
+
+// -- sunucu saatine göre sabah özeti
+let morningDay = null;
+function summaryText(r) {
+  if (!r.runs.length) return r.day + " · Sınav yapılmadı. " + r.reason;
+  const topics = r.lessons.slice(0, 2).join(", ");
+  return r.day + " · " + r.completed + " sınav tamamlandı, " + r.passed + " geçildi" +
+    (r.runs.length > r.completed ? ", " + (r.runs.length - r.completed) + " yarım kaldı" : "") +
+    (topics ? " · Çalışılan dersler: " + topics + (r.lessons.length > 2 ? "…" : "") : "");
+}
+async function showReports() {
+  const rows = await api("/api/work-mode/morning");
+  $("morning-list").replaceChildren(...rows.map((r,i) => el("details", {open: i === 0 ? "open" : false},
+    el("summary", {}, summaryText(r)), r.runs.map(x => el("article", {},
+      el("strong", {}, agentName(x.agent) + " · Seviye " + x.level + " · " + (x.status === "done"
+        ? pct(x.score) + (x.passed ? " geçti" : " tekrar gerekli") : RUN_TR[x.status])),
+      el("div", {}, "Doğru " + x.correct + " / " + x.total + " · Yanıtlanan " + x.answered),
+      x.topics.length ? el("div", {}, "Sınav konuları: " + x.topics.join(", ")) : "",
+      el("div", {}, "Kullanılan dersler: " + (x.lessons.join(", ") || "yok")),
+      x.repeat.length ? el("div", {}, "Tekrar planı: " + x.repeat.join(", ")) : "",
+      x.error ? el("div", {class:"status-bad"}, x.error) : "")))));
+  if (!rows.length) $("morning-list").textContent = "İlk gece çalışmasından sonra sınavlar ve kullanılan dersler burada listelenir.";
+}
+function notifyState() {
+  const available = "Notification" in window && window.isSecureContext;
+  const enabled = available && Notification.permission === "granted" && localStorage.getItem("alodbe.notify") === "yes";
+  $("mode-notify").disabled = !available;
+  $("mode-notify").textContent = enabled ? "Tarayıcı bildirimini kapat" : "Tarayıcı bildirimini aç";
+  $("notify-state").textContent = !available ? "Bu tarayıcıda panel içi bildirim kullanılabilir."
+    : Notification.permission === "denied" ? "Bildirim için tarayıcı site ayarlarından izin verin."
+    : "Tarayıcı bildirimi için panel açık kalmalı. Okunmamış özetler tekrar girişte görünür.";
+  return enabled;
+}
+$("mode-notify").addEventListener("click", e => run(e.target, async () => {
+  if (notifyState()) localStorage.removeItem("alodbe.notify");
+  else if (await Notification.requestPermission() === "granted") localStorage.setItem("alodbe.notify", "yes");
+  notifyState();
+}));
+async function checkMorning() {
+  const [r] = await api("/api/work-mode/morning?unread=true");
+  morningDay = r?.day || null;
+  $("morning-banner").classList.toggle("hidden", !r);
+  if (!r) return;
+  $("morning-head").textContent = "Günaydın · " + summaryText(r);
+  if (current === "modes" && $("morning-list").dataset.day !== r.day) {
+    await showReports();
+    $("morning-list").dataset.day = r.day;
+  }
+  if (notifyState() && (localStorage.getItem("alodbe.notified") || "") < r.day) {
+    const notification = new Notification("ALODBE · Sabah özeti", {body: summaryText(r), tag:"alodbe-" + r.day});
+    notification.onclick = () => { window.focus(); $("morning-open").click(); };
+    localStorage.setItem("alodbe.notified", r.day);
+  }
+}
+$("morning-open").addEventListener("click", () => {
+  show("modes"); $("morning-heading").scrollIntoView({block:"center"});
+});
+$("morning-read").addEventListener("click", e => run(e.target, async () => {
+  if (morningDay) await api("/api/work-mode/morning/" + morningDay + "/read", "POST");
+  await checkMorning();
+}));
+const pollMorning = () => checkMorning().catch(() => {});
+pollMorning();
+setInterval(pollMorning, 30000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden) pollMorning(); });
 
 // -- başlangıç -------------------------------------------------------------------------
 async function boot() {
