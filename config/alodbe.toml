@@ -1,4 +1,4 @@
-# ALODBE Native AI V2.1.0 yapılandırması
+# ALODBE Native AI V2.2.0 yapılandırması
 # Güvenlik sınırları yalnızca aşağı yönde değiştirilebilir (en fazla 10 GB RAM, en fazla %85 sistem RAM).
 
 [server]
@@ -34,7 +34,7 @@ max_attempts = 2             # Geçici hatada (meşgul/zaman aşımı) en fazla 
 retry_delay_seconds = 60
 
 [voice]
-browser_recognition = false  # Tarayıcı konuşma tanıma (Chrome/Edge sesi buluta gönderebilir; açık onay gerekir)
+browser_recognition = false  # Yedek yol: Chrome/Edge tanıması sesi buluta gönderebilir. Yerel ses için UPDATE.ps1 -WithVoice
 wake_word = "alodbe"
 
 [backup]

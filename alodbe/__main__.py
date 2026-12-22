@@ -12,6 +12,7 @@
   python -m alodbe migrate          Veritabanı şemasını günceller ve bütünlük/sayım raporu verir (JSON)
   python -m alodbe assistant <işlem> status | check | train [--with-model] [--count N]
   python -m alodbe commerce <işlem>  status | sources | network-on | network-off | browser-on | browser-off | train | check
+  python -m alodbe voice <işlem>    status | install | test | browser-on | browser-off
   python -m alodbe upgrade-config   Yapılandırmayı yeni sürüm sınırlarına getirir (yalnızca sıkılaştırır)
 """
 from __future__ import annotations
@@ -277,6 +278,34 @@ def cmd_commerce(args):
     return 0
 
 
+def cmd_voice(args):
+    """Yerel ses: model indirme, deneme ve tarayıcı tanıma izni (yalnızca yönetici)."""
+    sys.stdout.reconfigure(encoding="utf-8")
+    cfg_path = config_module.Path(args.config) if args.config else \
+        config_module.Path(args.root or ".").resolve() / "config" / "alodbe.toml"
+    cfg = config_module.load(args.config, args.root)
+    if args.action.startswith("browser-"):
+        config_module.write_switches(cfg_path, "voice", {"browser_recognition": args.action == "browser-on"})
+        print(json.dumps({"browser_recognition": config_module.load(args.config, args.root).raw["voice"]["browser_recognition"]}))
+        return 0
+    from .voice import models
+    if args.action == "install":
+        models.install(cfg.models_dir / "voice", lambda line: print(line, flush=True))
+        return 0
+    from .core import Core
+    core = Core(cfg)
+    try:
+        if args.action == "test":
+            from .voice.check import self_check
+            result = self_check(core.voice)
+            print(json.dumps(result, ensure_ascii=False))
+            return 0 if result["ok"] else 1
+        print(json.dumps(core.voice.status(), ensure_ascii=False))
+    finally:
+        core.close()
+    return 0
+
+
 def main(argv=None) -> int:
     # Windows'ta yönlendirilmiş çıktı ANSI kod sayfası kullanır; Türkçe karakter yazılamazsa çökme yerine kaçış yazılır.
     for stream in (sys.stdout, sys.stderr):
@@ -323,6 +352,9 @@ def main(argv=None) -> int:
     commerce.add_argument("action", choices=["status", "sources", "network-on", "network-off", "browser-on", "browser-off", "train", "check"])
     commerce.add_argument("--with-model", action="store_true", help="train: gerçek dil modeliyle uzmanlık sınavı")
     commerce.set_defaults(func=cmd_commerce)
+    speech = sub.add_parser("voice", help="Yerel sesli komut ve cevap")
+    speech.add_argument("action", choices=["status", "install", "test", "browser-on", "browser-off"])
+    speech.set_defaults(func=cmd_voice)
     args = parser.parse_args(argv)
     try:
         return args.func(args) or 0

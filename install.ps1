@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    ALODBE Personal AI V2 - Commerce Hunter (ALODBE-Native-AI V2.1.0) kurulumu (Windows Server 2022, Python 3.12, yalnızca CPU).
+    ALODBE Personal AI V2 - Commerce Hunter (ALODBE-Native-AI V2.2.0) kurulumu (Windows Server 2022, Python 3.12, yalnızca CPU).
 
 .DESCRIPTION
     Tek komutla kurulum:
@@ -40,6 +40,8 @@
     İsteğe bağlı Playwright + Chromium kurar (internet gerekir, yaklaşık 400 MB).
 .PARAMETER WithML
     İsteğe bağlı deneysel LightGBM + River kurar (internet gerekir).
+.PARAMETER WithVoice
+    İsteğe bağlı yerel sesli komut ve Türkçe ses kurar (internet gerekir, yaklaşık 1 GB). Ses buluta gitmez.
 #>
 [CmdletBinding()]
 param(
@@ -52,14 +54,15 @@ param(
     [switch]$CommerceNetwork,
     [switch]$NoCommerceNetwork,
     [switch]$WithBrowser,
-    [switch]$WithML
+    [switch]$WithML,
+    [switch]$WithVoice
 )
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version 2.0
 . (Join-Path $PSScriptRoot 'scripts\common.ps1')
 
-$Version = '2.1.0'
+$Version = '2.2.0'
 $Port = 8765
 $LlamaTag = 'b13527'
 $Package = $PSScriptRoot
@@ -81,7 +84,7 @@ Write-Ok 'Yönetici'
 $installed = Get-InstallInfo $Root
 if ($installed -and ([string]$installed.Version -ne $Version -or -not ($ForceLlamaCpp -or $LlamaCppZip))) {
     Write-Ok "Mevcut kurulum bulundu (sürüm $($installed.Version)); update.ps1 ile güncelleniyor, veriler korunacak"
-    & (Join-Path $Package 'update.ps1') -InstallDir $Root -CommerceNetwork:$CommerceNetwork -NoCommerceNetwork:$NoCommerceNetwork -WithBrowser:$WithBrowser -WithML:$WithML
+    & (Join-Path $Package 'update.ps1') -InstallDir $Root -CommerceNetwork:$CommerceNetwork -NoCommerceNetwork:$NoCommerceNetwork -WithBrowser:$WithBrowser -WithML:$WithML -WithVoice:$WithVoice
     exit $LASTEXITCODE
 }
 
@@ -298,7 +301,7 @@ try {
     Write-Step 'Commerce Hunter denetimi'  # install.json yazıldıktan sonra: güvenlik kuralları özeti doğrulanır
     Invoke-Native $py @('-m', 'alodbe', '--root', $Root, 'commerce', 'check') -LogFile $installLog -WorkingDirectory $app
     Invoke-Native $py @('-m', 'alodbe', '--root', $Root, 'assistant', 'check') -LogFile $installLog -WorkingDirectory $app
-    Install-CommerceOptional $Root ([bool]$WithBrowser) ([bool]$WithML) $installLog
+    Install-CommerceOptional $Root ([bool]$WithBrowser) ([bool]$WithML) $installLog ([bool]$WithVoice)
     if ($net -ne 'keep') { Set-CommerceSwitch $Root "network-$net" $installLog }
     Write-Ok "Commerce internet izni: $(if ((Get-CommerceNetwork $Root) -eq 'on') { 'AÇIK' } else { 'KAPALI' })"
 

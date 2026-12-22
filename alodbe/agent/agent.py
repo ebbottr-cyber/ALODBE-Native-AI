@@ -13,6 +13,7 @@ from ..guardian.guardian import Busy
 from ..guardian.rules import Action, Decision
 from ..intelligence.engine import EngineError
 from ..office.registry import Office
+from ..voice.text import brief
 from .tools import CURRENT_EMPLOYEE, Tool, ToolError
 
 log = logging.getLogger("alodbe.agent")
@@ -178,7 +179,7 @@ class Agent:
 
     # -- sohbet --------------------------------------------------------------------
     def chat(self, text: str, conversation_id: int | None = None, persona: str = DEFAULT_PERSONA,
-             preview=None) -> dict:
+             preview=None, spoken=False) -> dict:
         text = (text or "").strip()
         if not text:
             raise ValueError("Mesaj boş olamaz")
@@ -221,7 +222,7 @@ class Agent:
             else:
                 self._state(persona, "talking", text[:80])
                 try:
-                    reply = self._model_reply(text, history, persona, result, preview)
+                    reply = self._model_reply(text, history, persona, result, preview, spoken)
                 except (EngineError, Busy) as exc:
                     reply = f"Şu anda cevap üretemiyorum: {exc}"
                     result["error"] = str(exc)
@@ -232,6 +233,8 @@ class Agent:
         latency = int((time.monotonic() - started) * 1000)
         result["message_id"] = self.memory.add_message(conversation_id, "assistant", reply, latency, persona)
         result["reply"], result["latency_ms"] = reply, latency
+        if spoken and not result["model_used"]:
+            result["speech"] = brief(text, reply)
         return result
 
     def _trade(self, text: str, conversation_id: int) -> dict | None:
@@ -249,7 +252,7 @@ class Agent:
         return {"intent": "bilgi", "arguments": {}, "status": "done", "report_id": None,
                 "text": self.commerce.tool({"istek": request or "e-ticaret yönetimi"})}
 
-    def _model_reply(self, text: str, history: list[dict], persona: str, result: dict, preview=None) -> str:
+    def _model_reply(self, text: str, history: list[dict], persona: str, result: dict, preview=None, spoken=False) -> str:
         if not self.engine.runtime_available():
             return ("Dil modeli çalışma zamanı (llama.cpp) kurulu değil. Sohbet için install.ps1 ile kurulumu "
                     "tamamlayın. Bu arada /yardım ile hafıza komutlarını kullanabilirsiniz.")
@@ -261,6 +264,9 @@ class Agent:
         expertise = self.assistant.prompt(text) if self.assistant else self.commerce.knowledge.prompt(text) if self.commerce else ""
         if expertise:
             prompt += "\n\n" + expertise
+        if spoken:
+            prompt += ("\n\nBu cevap sesli okunacak: en çok üç kısa cümle kur. İlk cümle doğrudan cevap olsun. "
+                       "Liste, tablo, kod ve bağlantı yazma. Tehlike varsa önce onu söyle.")
         result["used_memory"] = [f["id"] for f in facts]
         messages = [{"role": "system", "content": prompt}]
         messages += [{"role": m["role"], "content": m["content"]} for m in history if m["role"] in ("user", "assistant")]

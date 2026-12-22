@@ -152,3 +152,10 @@ a { color: var(--accent); }
 #morning-list summary { cursor: pointer; color: #96efda; }
 #morning-list article { margin-top: 12px; border-left: 2px solid var(--line); padding-left: 12px; }
 #morning-list article div { color: #b3bfd3; }
+
+/* sesli asistan */
+#mic-btn { min-width: 106px; }
+button.live[data-phase="hearing"], button.live[data-phase="awake"] { background: #1f5a3a; border-color: #37b26c; }
+#voice-live { position: fixed; left: 16px; right: 16px; top: 74px; margin: 0 auto; width: fit-content; max-width: 720px; max-height: 30vh; overflow: auto;
+  padding: 10px 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel2); z-index: 50; white-space: pre-wrap; }
+#voice-live.hidden { display: none; }

@@ -14,7 +14,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import Body, FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response, StreamingResponse
 from starlette.concurrency import run_in_threadpool
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -29,6 +29,8 @@ from ..guardian.guardian import Busy
 from ..intelligence import benchmark, catalog
 from ..intelligence.engine import EngineError
 from ..modellab import datasets
+from ..voice.engine import MAX_SECONDS, RATE
+from ..voice.text import understand
 from .remote import COOKIE, PUBLIC_PATHS, RemoteAuth, normalize_host
 
 STATIC = Path(__file__).with_name("static")
@@ -50,6 +52,18 @@ class ChatIn(BaseModel):
     message: str = Field(min_length=1, max_length=4000)
     conversation_id: int | None = None
     persona: str = "emre"
+    voice: bool = False
+
+
+class SayIn(BaseModel):
+    text: str = Field(min_length=1, max_length=1200)
+    persona: str = Field(default="emre", max_length=40)
+
+
+class HeardIn(BaseModel):
+    text: str = Field(min_length=1, max_length=1000)
+    awake: bool = False
+    only_wake: bool = False
 
 
 class FeedbackIn(BaseModel):
@@ -290,7 +304,7 @@ def create_app(core, on_shutdown=None) -> FastAPI:
     def status():
         return {"health": core.health(), "modules": core.modules(), "engine": core.engine.status(),
                 "academy": core.academy.status(), "scheduler": core.scheduler.status(),
-                "counts": core.memory.counts(), "voice": voice.status(core.config), "office": core.office.status(),
+                "counts": core.memory.counts(), "voice": voice.status(core.config, core.voice), "office": core.office.status(),
                 "tasks": core.tasks.status(),
                 "model_lab": datasets.status(core.memory)}
 
@@ -316,7 +330,7 @@ def create_app(core, on_shutdown=None) -> FastAPI:
                     loop.call_soon_threadsafe(publish, text)
 
             task = asyncio.create_task(run_in_threadpool(guarded, core.agent.chat, body.message,
-                                                          body.conversation_id, body.persona, preview))
+                                                          body.conversation_id, body.persona, preview, body.voice))
             task.add_done_callback(lambda t: publish(None))
             try:
                 while True:
@@ -701,7 +715,32 @@ def create_app(core, on_shutdown=None) -> FastAPI:
 
     @app.get("/api/voice")
     def voice_status():
-        return voice.status(core.config)
+        return voice.status(core.config, core.voice)
+
+    @app.post("/api/voice/warm")
+    def voice_warm():
+        guarded(core.voice.warm)
+        return voice.status(core.config, core.voice)
+
+    @app.post("/api/voice/hear")
+    async def voice_hear(request: Request, awake: bool = False, only_wake: bool = False):
+        # Ses bellekte kalır. Sınırı aşan gövde okunmadan bırakılır.
+        pcm = bytearray()
+        async for chunk in request.stream():
+            pcm += chunk
+            if len(pcm) > MAX_SECONDS * RATE * 2:
+                raise HTTPException(413, f"Bir konuşma en fazla {MAX_SECONDS} saniye olabilir")
+        return await run_in_threadpool(guarded, core.voice.hear, bytes(pcm), awake, only_wake)
+
+    @app.post("/api/voice/understand")
+    def voice_understand(body: HeardIn):
+        return understand(body.text, body.awake, body.only_wake, core.voice.wake_word)
+
+    @app.post("/api/voice/say")
+    def voice_say(body: SayIn):
+        profile = core.office.get(guarded(core.office.resolve, body.persona)).voice
+        speed = profile.get("rate", 1) / max(0.5, profile.get("pitch", 1))  # perde istemcide oynatma hızıyla değişir
+        return Response(guarded(core.voice.say, body.text, speed), media_type="audio/wav")
 
     @app.get("/api/logs")
     def logs(name: str = "alodbe", lines: int = 200):

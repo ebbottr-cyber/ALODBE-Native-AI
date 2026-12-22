@@ -342,11 +342,12 @@
     <div class="grid2">
       <div class="card">
         <h3>Durum</h3><div id="voice-status"></div>
-        <label class="check"><input type="checkbox" id="voice-consent"> Tarayıcı konuşma tanımayı kullanmayı onaylıyorum (Chrome/Edge sesi işlenmek üzere buluta gönderebilir)</label>
-        <div class="row"><button id="voice-start">Mikrofonu aç</button><button id="voice-stop" class="secondary">Kapat</button></div>
-        <p class="muted">Uyandırma kelimesi: “<span id="wake-word">ALODBE</span>”. Örnek: “ALODBE, bugünkü görevleri özetle”. Mikrofon yoksa aşağıdan yazılı komut gönderebilirsiniz; cevap sesli okunur.</p>
+        <label class="check" id="voice-consent-row"><input type="checkbox" id="voice-consent"> Tarayıcı konuşma tanımayı kullanmayı onaylıyorum (Chrome/Edge sesi işlenmek üzere buluta gönderebilir)</label>
+        <label class="check"><input type="checkbox" id="voice-follow"> Cevaptan sonra 8 saniye adını söylemeden dinle</label>
+        <div class="row"><button id="voice-talk">🎙 Konuş</button><button id="voice-start" class="secondary">Sürekli dinle</button><button id="voice-stop" class="secondary">Kapat</button></div>
+        <p class="muted">Uyandırma kelimesi: “<span id="wake-word">ALODBE</span>”. Örnek: “ALODBE, bugünkü görevleri özetle”. “Dur” derseniz susar, “tekrar et” derseniz son cevabı yineler. Mikrofon yoksa aşağıdan yazılı komut gönderebilirsiniz; cevap sesli okunur.</p>
         <form id="voice-text-form" class="row"><input id="voice-text" maxlength="4000" placeholder="Yazılı komut"><select id="voice-persona"></select><button type="submit">Gönder</button></form>
-        <pre id="voice-log"></pre>
+        <div id="voice-reply"></div><pre id="voice-log"></pre>
       </div>
       <div class="card"><h3>Karakter ses profilleri</h3><table id="voice-profiles"></table></div>
     </div>
@@ -404,5 +405,6 @@
 </main>
 </div>
 <div id="toast" class="toast hidden"></div>
+<div id="voice-live" class="hidden" role="status" aria-live="polite"></div>
 </body>
 </html>

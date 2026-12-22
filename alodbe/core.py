@@ -25,6 +25,7 @@ from .modellab import datasets
 from .office.meetings import MeetingManager
 from .office.registry import Office
 from .office.state import StateTracker
+from .voice.engine import VoiceEngine
 
 log = logging.getLogger("alodbe")
 
@@ -84,6 +85,7 @@ class Core:
         self.scheduler.night = NightStudy(self.training)
         self.scheduler.study = self.assistant.study
         self.downloader = Downloader(config.models_dir)
+        self.voice = VoiceEngine(config.models_dir / "voice", self.guardian, config.raw["voice"]["wake_word"])
         self.memory.event("sistem", "başlangıç", {"surum": VERSION})
 
     def start_background(self):
@@ -98,6 +100,7 @@ class Core:
         self.scheduler.stop()
         self.tasks.stop()
         self.training.stop()
+        self.voice.close()
         self.engine.close()
         self.memory.close()
 
@@ -132,6 +135,6 @@ class Core:
                           "disabled (kullanıcı görevleri, gece programı ve bakım yedeği bağımsızdır)",
             "commerce": f"active (15 araç; ağ erişimi {'açık' if self.commerce.fetcher.enabled else 'kapalı'}; satın alma yok)",
             "assistant": f"active (günlük araçlar, Türkçe denetimi; kendi kendine eğitim {'açık' if self.assistant.study.enabled() else 'kapalı'})",
-            "voice": voice.status()["status"], "office": "active (10 karakter, 3D ofis tarayıcıda)",
+            "voice": voice.status(self.config, self.voice)["status"], "office": "active (10 karakter, 3D ofis tarayıcıda)",
             "datasets": datasets.status(self.memory)["verified_pairs"],
         }

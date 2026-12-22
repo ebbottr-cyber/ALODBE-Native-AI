@@ -85,8 +85,11 @@ Onaylar tek kullanımlıktır: onaylanan işlem bir kez çalıştırılır; çal
 
 ## Sesli komut
 
-- Tarayıcı konuşma tanıması (Chrome/Edge) sesi buluta gönderebilir; bu yüzden varsayılan kapalıdır ve
-  hem `[voice] browser_recognition = true` hem paneldeki açık onay gerekir. Sesli cevap (speechSynthesis) yerel çalışabilir.
+- Yerel ses (`-WithVoice`): ses panelden bu sunucuya gelir, bellekte çözülür, diske ve günlüğe yazılmaz. "ALODBE" denmeden duyulan konuşmanın metni panele de geri verilmez.
+- Mikrofon yalnızca kullanıcı açınca dinler. Bir kayıt en çok 20 saniyedir. Uçlar diğer yazma uçlarıyla aynı köken, başlık ve oturum denetiminden geçer.
+- Modeller sabit GitHub adreslerinden, sabit boyut ve SHA256 ile iner; arşivden yalnızca listelenen dosyalar çıkarılır. Python paketleri özetli kilit dosyasından kurulur.
+- Kişi tanıma yoktur: mikrofona erişen herkes komut verebilir. Satın alma, ödeme ve dış mesaj yasakları sesli komutta da geçerlidir.
+- Tarayıcı tanıması (Chrome/Edge) sesi buluta gönderebilir; varsayılan kapalıdır, yönetici izni **ve** panelde açık onay gerekir.
 
 ## Güncelleme güvenliği
 

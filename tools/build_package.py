@@ -21,7 +21,7 @@ from alodbe import VERSION  # noqa: E402
 NAME = "ALODBE-PERSONAL-AI-V2-COMMERCE-HUNTER-COMPLETE"
 UPPER = {"install.ps1", "update.ps1", "start.ps1", "stop.ps1", "healthcheck.ps1", "train.ps1", "backup.ps1", "rollback.ps1"}  # Windows adları büyük/küçük harf ayırmaz
 INCLUDE = ["alodbe", "tests", "config", "scripts", "tools", "academy_src", "docs", "healthcheck.ps1", "train.ps1", "rollback.ps1", "install.ps1", "update.ps1", "remote-access.ps1", "start.ps1", "stop.ps1", "uninstall.ps1",
-           "backup.ps1", "diagnose.ps1", "requirements.txt", "requirements.lock", "requirements-browser.lock", "requirements-ml.lock", "README.md", "CHANGELOG.md",
+           "backup.ps1", "diagnose.ps1", "requirements.txt", "requirements.lock", "requirements-browser.lock", "requirements-ml.lock", "requirements-voice.lock", "README.md", "CHANGELOG.md",
            "SECURITY.md", "TEST_REPORT.md", "LICENSE-NOTICES.md", ".gitignore"]
 SKIP_SUFFIX = {".pyc", ".gguf", ".part"}
 SKIP_DIRS = {"__pycache__", "e2e"}  # tarayıcı testi Node/Playwright gerektirir; depoda kalır, pakete girmez

@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    ALODBE Personal AI V2 - Commerce Hunter: V1.0.001 - V2.0.0 kurulumunu V2.1.0'a yükseltir; veriler korunur.
+    ALODBE Personal AI V2 - Commerce Hunter: V1.0.001 - V2.1.0 kurulumunu V2.2.0'a yükseltir; veriler korunur.
 
 .DESCRIPTION
     Kullanım (yönetici PowerShell, paketin açıldığı klasörde):
@@ -30,22 +30,24 @@
     İsteğe bağlı Playwright + Chromium kurar (internet gerekir, yaklaşık 400 MB).
 .PARAMETER WithML
     İsteğe bağlı deneysel LightGBM + River kurar (internet gerekir).
+.PARAMETER WithVoice
+    İsteğe bağlı yerel sesli komut ve Türkçe ses kurar (internet gerekir, yaklaşık 1 GB). Ses buluta gitmez.
 .NOTES
     Kurulum klasörünün içinden yalnızca ayar değiştirmek için de çalıştırılabilir, ör.:
         C:\ALODBE-Native-AI\update.ps1 -CommerceNetwork
 #>
 [CmdletBinding()]
-param([string]$InstallDir = '', [switch]$CommerceNetwork, [switch]$NoCommerceNetwork, [switch]$WithBrowser, [switch]$WithML)
+param([string]$InstallDir = '', [switch]$CommerceNetwork, [switch]$NoCommerceNetwork, [switch]$WithBrowser, [switch]$WithML, [switch]$WithVoice)
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version 2.0
 $Package = if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Path }
 . (Join-Path $Package 'scripts\common.ps1')
 
-$Version = '2.1.0'
+$Version = '2.2.0'
 $Port = 8765
 $Stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
-$Supported = @('1.0.001', '1.1.0', '1.1.1', '1.2.0', '1.2.1', '1.2.2', '2.0.0', '2.1.0')
+$Supported = @('1.0.001', '1.1.0', '1.1.1', '1.2.0', '1.2.1', '1.2.2', '2.0.0', '2.1.0', '2.2.0')
 
 Write-Host ''
 Write-Host "ALODBE-Native-AI $Version güncellemesi" -ForegroundColor White
@@ -58,8 +60,8 @@ Write-Ok 'Yönetici'
 # Yalnızca ayar değişikliği: kurulum klasöründen çalıştırıldıysa dosya güncellemesi yapılmaz.
 $self = Get-InstallInfo $Package
 if ($self) {
-    if (-not ($CommerceNetwork -or $NoCommerceNetwork -or $WithBrowser -or $WithML)) {
-        Fail 'Güncelleme için update.ps1 yeni paketin açıldığı klasörden çalıştırılmalıdır. Kurulum klasöründe yalnızca -CommerceNetwork, -NoCommerceNetwork, -WithBrowser, -WithML kullanılabilir.'
+    if (-not ($CommerceNetwork -or $NoCommerceNetwork -or $WithBrowser -or $WithML -or $WithVoice)) {
+        Fail 'Güncelleme için update.ps1 yeni paketin açıldığı klasörden çalıştırılmalıdır. Kurulum klasöründe yalnızca -CommerceNetwork, -NoCommerceNetwork, -WithBrowser, -WithML, -WithVoice kullanılabilir.'
     }
     $Root = $Package.TrimEnd('\')
     [void](Get-OurTask $Root)
@@ -67,7 +69,7 @@ if ($self) {
     Write-Step 'Ayar değişikliği: servis durduruluyor'
     Stop-OurTask $Root
     try {
-        Install-CommerceOptional $Root ([bool]$WithBrowser) ([bool]$WithML) $log
+        Install-CommerceOptional $Root ([bool]$WithBrowser) ([bool]$WithML) $log ([bool]$WithVoice)
         if ($CommerceNetwork) { Set-CommerceSwitch $Root 'network-on' $log } elseif ($NoCommerceNetwork) { Set-CommerceSwitch $Root 'network-off' $log }
     } finally {
         Start-ScheduledTask -TaskName $script:TaskName
@@ -243,7 +245,8 @@ try {
     Invoke-Native $py @('-m', 'alodbe', '--root', $Root, 'assistant', 'check') -LogFile $log -WorkingDirectory $app
     $hadBrowser = Test-Path -LiteralPath (Join-Path $prevVenv 'Lib\site-packages\playwright')
     $hadML = Test-Path -LiteralPath (Join-Path $prevVenv 'Lib\site-packages\lightgbm')
-    Install-CommerceOptional $Root ([bool]$WithBrowser -or $hadBrowser) ([bool]$WithML -or $hadML) $log
+    $hadVoice = Test-Path -LiteralPath (Join-Path $Root 'models\voice\piper-tr-fahrettin\.ok')
+    Install-CommerceOptional $Root ([bool]$WithBrowser -or $hadBrowser) ([bool]$WithML -or $hadML) $log ([bool]$WithVoice -or $hadVoice)
     if ($net -ne 'keep') { Set-CommerceSwitch $Root "network-$net" $log }
     Write-Ok "Commerce internet izni: $(if ((Get-CommerceNetwork $Root) -eq 'on') { 'AÇIK' } else { 'KAPALI' })"
 

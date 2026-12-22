@@ -158,7 +158,7 @@ function Format-Listener($Listener) {
 
 # -- Commerce Hunter (V2.0.0) ---------------------------------------------------------------------------------
 $script:AppItems = @('alodbe', 'tests', 'config', 'tools', 'academy_src', 'docs', 'README.md', 'CHANGELOG.md', 'SECURITY.md', 'TEST_REPORT.md',
-                     'requirements.txt', 'requirements.lock', 'requirements-browser.lock', 'requirements-ml.lock', 'LICENSE-NOTICES.md')
+                     'requirements.txt', 'requirements.lock', 'requirements-browser.lock', 'requirements-ml.lock', 'requirements-voice.lock', 'LICENSE-NOTICES.md')
 $script:RootScripts = @('start.ps1', 'stop.ps1', 'uninstall.ps1', 'backup.ps1', 'diagnose.ps1', 'update.ps1', 'remote-access.ps1',
                         'healthcheck.ps1', 'train.ps1', 'rollback.ps1')
 
@@ -198,7 +198,7 @@ function Set-CommerceSwitch([string]$Root, [string]$Name, [string]$LogFile) {
 }
 
 # İsteğe bağlı bileşenler PyPI'dan, kilit dosyasındaki SHA256 özetleriyle kurulur. Hata kurulumu bozmaz; uyarı verilir.
-function Install-CommerceOptional([string]$Root, [bool]$Browser, [bool]$ML, [string]$LogFile) {
+function Install-CommerceOptional([string]$Root, [bool]$Browser, [bool]$ML, [string]$LogFile, [bool]$Voice = $false) {
     $py = Join-Path $Root 'venv\Scripts\python.exe'
     $app = Join-Path $Root 'app'
     $pip = @('-m', 'pip', 'install', '--require-hashes', '--only-binary', ':all:', '--disable-pip-version-check', '-r')
@@ -220,5 +220,14 @@ function Install-CommerceOptional([string]$Root, [bool]$Browser, [bool]$ML, [str
             Invoke-Native $py ($pip + (Join-Path $app 'requirements-ml.lock')) -LogFile $LogFile
             Write-Ok 'Deneysel öğrenme bileşenleri kuruldu'
         } catch { Write-Warn2 "LightGBM/River kurulamadı ($($_.Exception.Message)); kural tabanlı öğrenme çalışır" }
+    }
+    if ($Voice) {
+        Write-Step 'İsteğe bağlı: yerel sesli komut ve Türkçe ses (ilk kurulumda yaklaşık 1 GB indirilir)'
+        try {
+            Invoke-Native $py ($pip + (Join-Path $app 'requirements-voice.lock')) -LogFile $LogFile
+            Invoke-Native $py @('-m', 'alodbe', '--root', $Root, 'voice', 'install') -LogFile $LogFile -WorkingDirectory $app
+            Invoke-Native $py @('-m', 'alodbe', '--root', $Root, 'voice', 'test') -LogFile $LogFile -WorkingDirectory $app
+            Write-Ok 'Yerel ses kuruldu; konuşma ve tanıma bu sunucuda denendi'
+        } catch { Write-Warn2 "Yerel ses hazır değil ($($_.Exception.Message)); yazılı komut çalışır. Günlük: $LogFile" }
     }
 }

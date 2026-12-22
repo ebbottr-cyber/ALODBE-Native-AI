@@ -138,43 +138,82 @@ async function refreshHealth() {
 }
 
 // -- ses ----------------------------------------------------------------------------
+const PHASES = { off: "🎙 Kapalı", waiting: "🎙 Hazır", hearing: "🎙 Duyuyor", awake: "🎙 Dinliyor", thinking: "🎙 Bakıyor", speaking: "🔊 Konuşuyor" };
+async function voiceRequest(path, body, type) {
+  const r = await fetch(path, { method: "POST", headers: { "X-ALODBE": "1", "Content-Type": type }, body });
+  if (r.status === 401) location.href = "/login";
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || `Yanıt alınamadı (${r.status})`);
+  return r;
+}
+let voiceChat = { id: null, persona: null, at: 0 }, voiceStream = null;
 const voice = new Voice({
+  request: voiceRequest,
   onCommand: async (text) => {
     const persona = $("voice-persona").value || "emre";
+    // Ardışık sorular aynı konuşmada kalır; on dakika sonra yeni konuşma açılır.
+    if (voiceChat.persona !== persona || Date.now() - voiceChat.at > 600000) voiceChat = { id: null, persona, at: 0 };
     logVoice(`🎙 ${text}`);
-    const r = await run(null, () => api("/api/chat", "POST", { message: text, persona }));
-    if (r) { logVoice(`${name(persona)}: ${r.reply}`); voice.speak(r.reply, persona); }
+    const spoken = voice.reply(persona, { ack: true });
+    voiceStream = new AbortController();
+    try {
+      const r = await streamChat({ message: text, conversation_id: voiceChat.id, persona, voice: true }, $("voice-reply"), spoken.preview, voiceStream.signal);
+      Object.assign(voiceChat, { id: r.conversation_id, at: Date.now() });
+      logVoice(`${name(persona)}: ${r.reply}`);
+      showHeard(`${name(persona)}: ${r.reply}`, true);
+      spoken.finish(r.speech || r.reply);
+    } catch (err) {
+      spoken.cancel();
+      if (err.name !== "AbortError") { toast(err.message, true); voice.speak("Şu anda cevap veremiyorum. Ayrıntı ekranda.", persona); }
+    }
   },
+  onStop: () => voiceStream?.abort(),
+  onHeard: (text, final) => showHeard(text, final),
   onStatus: (s) => renderVoiceStatus(s),
 });
+let heardTimer = 0;
+function showHeard(text, final) {
+  const box = $("voice-live");
+  box.textContent = text;
+  box.classList.toggle("muted", !final);
+  box.classList.remove("hidden");
+  clearTimeout(heardTimer);
+  heardTimer = setTimeout(() => box.classList.add("hidden"), final ? 12000 : 4000);
+}
 function logVoice(line) {
   const box = $("voice-log");
   box.textContent = (box.textContent + "\n" + line).trim().split("\n").slice(-30).join("\n");
 }
 function renderVoiceStatus(s) {
   if (!$("voice-status")) return;
-  $("mic-btn").textContent = s.listening ? "🎙 Açık" : "🎙 Kapalı";
+  $("mic-btn").textContent = PHASES[s.phase];
   $("mic-btn").classList.toggle("live", !!s.listening);
+  $("mic-btn").dataset.phase = s.phase;
   $("voice-consent").checked = s.consent;
+  $("voice-consent-row").classList.toggle("hidden", s.mode !== "browser");
+  $("voice-follow").checked = s.follow;
   $("wake-word").textContent = (s.wakeWord || "alodbe").toUpperCase();
+  const listen = s.mode === "local" ? "yerel (ses bu sunucuda işlenir, saklanmaz)"
+    : s.mode === "browser" ? `tarayıcı (ses buluta gidebilir) · Onay: ${s.consent ? "verildi" : "verilmedi"}${s.stt ? "" : " · bu tarayıcı desteklemiyor"}`
+      : "kurulu değil. Sunucuda .\\UPDATE.ps1 -WithVoice çalıştırın";
+  const mic = { off: "kapalı", waiting: `“${(s.wakeWord || "alodbe").toUpperCase()}” demenizi bekliyor`, hearing: "sizi duyuyor", awake: "komutunuzu bekliyor (ad söylemeden konuşun)", thinking: "cevap hazırlanıyor", speaking: "konuşuyor (“ALODBE, dur” diyerek kesebilirsiniz)" }[s.phase];
   $("voice-status").replaceChildren(
-    el("div", {}, `Sesli cevap (TTS): ${s.tts ? "destekleniyor" : "bu tarayıcıda yok"}` + (s.tts ? ` · Türkçe ses: ${s.turkishVoice || "bulunamadı (Windows: Ayarlar → Saat ve dil → Konuşma → Türkçe ses ekleyin)"}` : "")),
-    el("div", {}, `Sesli komut (STT): ${s.stt ? "tarayıcı destekliyor" : "bu tarayıcıda yok"} · Yapılandırma: ${s.serverAllows ? "izinli" : "kapalı ([voice] browser_recognition = false)"} · Onay: ${s.consent ? "verildi" : "verilmedi"}`),
-    el("div", {}, `Mikrofon: ${s.listening ? (s.awake ? "dinliyor — komut bekleniyor" : "dinliyor (uyandırma kelimesi bekleniyor)") : "kapalı"}`),
-    el("div", { class: "muted" }, "Çevrimdışı konuşma tanıma (whisper.cpp) bu sürümde yok — planlandı."),
+    el("div", {}, `Sesli komut: ${listen}`),
+    el("div", {}, `Sesli cevap: ${s.tts ? s.turkishVoice || "Türkçe ses bulunamadı (Windows: Ayarlar → Saat ve dil → Konuşma → Türkçe ses ekleyin)" : "bu tarayıcıda yok"}`),
+    el("div", {}, `Mikrofon: ${mic}`),
     s.error ? el("div", { class: "status-bad" }, s.error) : "");
 }
-function toggleMic() {
-  try {
-    if (voice.listening) voice.stop(); else voice.start();
-  } catch (err) { toast(err.message, true); }
+const micTry = (fn) => fn().catch((err) => toast(err.message, true));
+async function toggleMic() {
+  if (voice.listening) voice.stop(); else await voice.start();
 }
-$("mic-btn").addEventListener("click", toggleMic);
-$("voice-start").addEventListener("click", () => { try { voice.start(); } catch (err) { toast(err.message, true); } });
-$("voice-stop").addEventListener("click", () => voice.stop());
-$("voice-consent").addEventListener("change", (e) => { voice.consent = e.target.checked; if (!e.target.checked) voice.stop(); renderVoiceStatus(voice.status()); });
+$("mic-btn").addEventListener("click", () => micTry(toggleMic));
+$("voice-talk").addEventListener("click", () => micTry(() => voice.talk()));
+$("voice-follow").addEventListener("change", (e) => { voice.follow = e.target.checked; });
+$("voice-start").addEventListener("click", () => micTry(() => voice.start()));
+$("voice-stop").addEventListener("click", () => { voice.stop(); voice.stopSpeaking(); });
+$("voice-consent").addEventListener("change", (e) => { voice.consent = e.target.checked; if (!e.target.checked && voice.mode === "browser") voice.stop(); renderVoiceStatus(voice.status()); });
 $("speak-replies").addEventListener("change", (e) => { voice.speakReplies = e.target.checked; });
-$("voice-text-form").addEventListener("submit", (e) => { e.preventDefault(); const t = $("voice-text").value.trim(); if (t) { $("voice-text").value = ""; voice.onCommand(t); } });
+$("voice-text-form").addEventListener("submit", (e) => { e.preventDefault(); const t = $("voice-text").value.trim(); if (t) { $("voice-text").value = ""; voice.stopSpeaking(); voice.command(t); } });
 loaders.voice = async () => {
   const s = await api("/api/voice");
   voice.configure(s, employees);
@@ -211,9 +250,9 @@ async function correct(id) {
   if (!answer) return;
   await run(null, async () => { await api("/api/corrections", "POST", { message_id: id, correct_answer: answer }); toast("Düzeltme öğrenildi: benzer sorularda kullanılacak."); });
 }
-async function streamChat(body, container) {
+async function streamChat(body, container, onPreview = null, signal = undefined) {
   const response = await fetch("/api/chat/stream", { method: "POST",
-    headers: { "X-ALODBE": "1", "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    headers: { "X-ALODBE": "1", "Content-Type": "application/json" }, body: JSON.stringify(body), signal });
   if (response.status === 401) location.href = "/login";
   if (!response.ok) throw new Error("Yanıt alınamadı (" + response.status + ")");
   const preview = el("div", { class: "msg assistant muted" }, "Yanıt hazırlanıyor…");
@@ -234,6 +273,7 @@ async function streamChat(body, container) {
         if (event.error) throw new Error(event.error);
         if (event.result) return event.result;
         preview.textContent = event.preview;
+        onPreview?.(event.preview);
         container.scrollTop = container.scrollHeight;
       }
     }
@@ -243,11 +283,14 @@ async function streamChat(body, container) {
 async function sendChat(text, persona, convId, container, button) {
   addMessage(container, "user", text);
   return run(button, async () => {
-    const r = await streamChat({ message: text, conversation_id: convId, persona }, container);
+    const aloud = voice.speakReplies && $("speak-replies").checked;
+    if (aloud) voice.stopSpeaking();
+    const spoken = aloud ? voice.reply(persona) : null;
+    const r = await streamChat({ message: text, conversation_id: convId, persona }, container, spoken?.preview);
     addMessage(container, "assistant", r.reply, { id: r.message_id, latency: r.latency_ms, memory: r.used_memory, rate: r.metrics?.tokens_per_second }, persona);
     if (r.learned && r.learned.length) toast("Öğrenilen tercih: " + r.learned.map((l) => `${l.key}=${l.value}`).join(", "));
     if (r.errors_checked && r.errors_checked.some((x) => x.repeated)) toast("Uyarı: daha önce düzeltilmiş bir hata tekrarlandı (kaydedildi).", true);
-    if (voice.speakReplies && $("speak-replies").checked) voice.speak(r.reply, persona);
+    spoken?.finish(r.reply);
     refreshHealth();
     return r;
   });

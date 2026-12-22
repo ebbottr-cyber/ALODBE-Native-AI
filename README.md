@@ -1,4 +1,4 @@
-# ALODBE Personal AI V2 — Commerce Hunter ve Kişisel Asistan (V2.1.0)
+# ALODBE Personal AI V2 — Commerce Hunter ve Kişisel Asistan (V2.2.0)
 
 ALODBE, Windows Server üzerinde **tamamen yerel** çalışan, Türkçe konuşan bir yapay zekâ ofisidir.
 Dil modeli doğrudan **llama.cpp** (`llama-server`) ile GGUF dosyasından ve yalnızca CPU üzerinde çalışır.
@@ -10,6 +10,11 @@ On karakterin hepsi tek bir ortak modeli sırayla kullanır.
 
 > Bu sürümde **olanlar** ve **henüz olmayanlar** ayrı ayrı yazılmıştır. Panel, uygulanmamış özellikleri
 > "planned" olarak gösterir; çalışıyormuş gibi göstermez.
+
+## 2.2.0 · Sesli komut
+
+"ALODBE, …" dediğinizde komutu sunucuda, buluta göndermeden tanır ve cevabı cümle cümle Türkçe okur. İsteğe bağlı kurulum: `UPDATE.ps1 -WithVoice`.
+Kullanım ve sınırlar: [docs/SESLI-ASISTAN.md](docs/SESLI-ASISTAN.md).
 
 ## 2.1.0 · Kişisel asistan
 
@@ -26,11 +31,11 @@ Mevcut asistana Çin'den tedarik ve Türkiye'de satış için ürün araştırma
 2. PowerShell'i **yönetici olarak** açın ve çalıştırın:
 
 ```powershell
-cd C:\Kurulum\ALODBE-V2.1.0
+cd C:\Kurulum\ALODBE-V2.2.0
 powershell -NoProfile -ExecutionPolicy Bypass -File .\INSTALL.ps1
 ```
 
-Eski sürüm (1.0.001–2.0.0) bulunursa önce yedek alınır, sonra güncellenir. Testler, veri kaybı veya sağlık denetimi başarısız olursa eski
+Eski sürüm (1.0.001–2.1.0) bulunursa önce yedek alınır, sonra güncellenir. Testler, veri kaybı veya sağlık denetimi başarısız olursa eski
 sürüm otomatik geri yüklenir. Kurulu 8B modeliniz ve llama.cpp değiştirilmez.
 
 | Seçenek | Etkisi |
@@ -38,6 +43,7 @@ sürüm otomatik geri yüklenir. Kurulu 8B modeliniz ve llama.cpp değiştirilme
 | `-CommerceNetwork` / `-NoCommerceNetwork` | Pazaryeri araştırması için internet iznini sormadan açar / kapatır |
 | `-WithBrowser` | Playwright + Chromium kurar (internet gerekir) |
 | `-WithML` | Deneysel LightGBM + River kurar (internet gerekir) |
+| `-WithVoice` | Yerel sesli komut ve Türkçe ses kurar (internet gerekir, yaklaşık 1 GB) |
 
 | Betik | İş |
 |---|---|
@@ -171,7 +177,7 @@ Güvenlik ekranında, bağlantının yerel mi yoksa uzaktan mı olduğu görün�
 
 ## Yalnızca uygulamayı güncelleme
 
-1. V2.1.0 ZIP dosyasını kullanın.
+1. V2.2.0 ZIP dosyasını kullanın.
 2. Bu klasörü **`C:\ALODBE-Native-AI` dışında** bir klasöre çıkarın.
 3. Yönetici PowerShell'de paket klasöründen şunu çalıştırın:
 
@@ -208,7 +214,7 @@ Tek komutla güncelleme için GitHub Release sayfasındaki komutu kullanın.
 ## Yeni kurulum
 
 ```powershell
-cd C:\Kurulum\ALODBE-V2.1.0
+cd C:\Kurulum\ALODBE-V2.2.0
 powershell -NoProfile -ExecutionPolicy Bypass -File .\INSTALL.ps1
 ```
 
@@ -409,23 +415,13 @@ Model Lab yalnızca doğrulanmış veri setini dışa aktarır. Model eğitimi *
 - beceri yaşam döngüsü;
 - günlük öğrenme raporu.
 
-## Sesli asistan (kısmi)
+## Sesli asistan
 
-**Sesli cevap**
-- Tarayıcının `speechSynthesis` özelliği kullanılır.
-- Her karakterin kendi ses profili vardır.
-- Panel sunucuda (RDP ile) açılırsa Windows'un yerel sesleri **çevrimdışı** çalışır.
-- Türkçe ses için: Windows Ayarları → Saat ve dil → Konuşma → Türkçe ses ekleyin.
+- **Yerel ses** (`-WithVoice`): tanıma ve konuşma bu sunucuda yapılır, ses saklanmaz.
+- **Kurulmadıysa**: yazılı komut verin; cevap tarayıcının Türkçe sesiyle okunur. Ses yoksa: Windows Ayarları → Saat ve dil → Konuşma → Türkçe ses ekleyin.
+- **Tarayıcı tanıması** sesi buluta gönderebilir; varsayılan kapalıdır.
 
-**Sesli komut**
-- Tarayıcının `SpeechRecognition` özelliği kullanılır.
-- Chrome ve Edge sesi işlemek için buluta gönderebilir. Bu yüzden sesli komut varsayılan olarak **kapalıdır**.
-- Açmak için iki koşul gerekir: `[voice] browser_recognition = true` **ve** paneldeki açık onay.
-- Uyandırma kelimesi "ALODBE"dir. Örnek: "ALODBE, …".
-
-**Mikrofon yoksa (VPS)** yazılı komut gönderin; cevap sesli okunur.
-
-**Çevrimdışı konuşma tanıma** (whisper.cpp) bu sürümde **yoktur** (planned).
+Ayrıntılar: [docs/SESLI-ASISTAN.md](docs/SESLI-ASISTAN.md).
 
 ## Panel ekranları
 
@@ -505,7 +501,7 @@ Tüm uç noktalar `127.0.0.1:8765` üzerindedir. POST, PUT ve DELETE isteklerind
 | Hafıza | `GET\|POST /api/memory/facts`, `PUT /api/memory/facts/{id}`, `GET /api/memory/facts/{id}/history`, `GET\|POST /api/memory/conflicts` |
 | Hatalar | `POST /api/corrections`, `GET /api/errors` |
 | Akademi | `POST /api/academy/documents\|research\|improve`, `GET\|POST /api/academy/programs` |
-| Ses ve günlükler | `GET /api/voice`, `GET /api/logs?name=alodbe\|llama-server` |
+| Ses ve günlükler | `GET /api/voice`, `POST /api/voice/hear\|say\|understand\|warm`, `GET /api/logs?name=alodbe\|llama-server` |
 
 V1.0 uç noktalarının tümü korunmuştur.
 

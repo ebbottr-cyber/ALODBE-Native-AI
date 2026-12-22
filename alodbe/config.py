@@ -222,15 +222,18 @@ def write_remote(path: Path, enabled: bool, hosts: list[str], password_hash: str
 
 
 def write_commerce(path: Path, network: bool, browser: bool | None = None) -> None:
-    """[commerce] network/browser anahtarlarını yazar (yalnızca yönetici betiği çağırır); diğer satırlar korunur."""
+    write_switches(path, "commerce", {"network": network} | ({} if browser is None else {"browser": browser}))
+
+
+def write_switches(path: Path, section: str, values: dict[str, bool]) -> None:
+    """Bir bölümün açık/kapalı anahtarlarını yazar (yalnızca yönetici betiği çağırır); diğer satırlar korunur."""
     import re
     path = Path(path)
     lines = path.read_text(encoding="utf-8-sig").splitlines() if path.exists() else []
-    values = {"network": network} | ({} if browser is None else {"browser": browser})
-    start = next((i for i, line in enumerate(lines) if re.match(r"^\s*\[commerce\]", line)), None)
+    start = next((i for i, line in enumerate(lines) if re.match(rf"^\s*\[{section}\]", line)), None)
     if start is None:
         # [remote] bloğu dosya sonunda yönetilir; önüne eklemek yerine sona yeni bölüm eklemek TOML'da geçerlidir.
-        lines += ["", "[commerce]"]
+        lines += ["", f"[{section}]"]
         start = len(lines) - 1
     end = next((i for i in range(start + 1, len(lines)) if re.match(r"^\s*\[", lines[i])), len(lines))
     for key, value in values.items():

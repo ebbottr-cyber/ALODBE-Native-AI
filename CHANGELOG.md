@@ -1,5 +1,14 @@
 # Değişiklik günlüğü
 
+## V2.2.0 — 2026-12-22 (Sesli komut)
+
+- Yerel sesli komut: uyandırma adı, konuşma sonu algılama, iki aşamalı Türkçe tanıma, yanlış duyulan komutların onarımı. İsteğe bağlı kurulum: `-WithVoice`.
+- Yerel Türkçe ses; cevap akarken cümle cümle okunur, geç kalırsa "Bakıyorum" denir. Sayı, saat, tutar ve yüzde okunacak hâle getirilir.
+- "Dur" ile söz kesme, "tekrar et", adsız devam sorusu, **Konuş** düğmesi, canlı durum ve duyulan metin.
+- Sesli sorularda dil modeline kısa cevap yönergesi; ardışık sorular aynı konuşmada kalır.
+- `alodbe voice status | install | test | browser-on | browser-off` komutları.
+- Veritabanı şeması değişmedi (5).
+
 ## V2.1.0 — 2026-12-22 (Kişisel asistan)
 
 - Kendi kendine eğitim: soru çözme, yanlıştan ders bulma, dersi kontrol sorusuyla sınama, aralıklı tekrar, gece programı ve panel. Kullanıcının düzeltmeleri önceliklidir.
