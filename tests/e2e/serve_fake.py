@@ -44,12 +44,14 @@ def main():
     core.engine.chat = scripted_chat
     core.tasks.start()
     core.training.start()
+    core.commerce.start()
     academy = os.environ.get("ALODBE_E2E_ACADEMY")
     if academy:  # Akademi V2 e2e: derlenmiş paket içe aktarılır (onay bekler)
         core.training.import_dir(Path(academy))
     try:
         uvicorn.run(create_app(core), host="127.0.0.1", port=port, log_level="warning")
     finally:
+        core.commerce.stop()
         core.tasks.stop()
         core.training.stop()
         core.memory.close()

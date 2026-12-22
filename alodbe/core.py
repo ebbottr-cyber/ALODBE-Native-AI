@@ -14,6 +14,7 @@ from .agent.agent import Agent
 from .agent.tools import Workspace, build_tools
 from .autonomous.scheduler import Scheduler
 from .autonomous.tasks import TaskManager
+from .commerce.commerce import Commerce
 from .config import Config
 from .guardian.guardian import Guardian
 from .intelligence.catalog import Downloader
@@ -66,11 +67,13 @@ class Core:
         self.academy = Academy(self.memory, self.engine, config.data_dir / "reports")
         self.academy.office = self.office
         self.workspace = Workspace(config.workspace)
-        self.tools = build_tools(self.memory, self.workspace, self.academy)
+        self.commerce = Commerce(self.memory, self.guardian, self.engine, config)
+        self.tools = build_tools(self.memory, self.workspace, self.academy, self.commerce)
         self.agent = Agent(self.memory, self.guardian, self.engine, self.academy, self.tools, self.office, self.states)
         self.tasks = TaskManager(self.memory, self.guardian, self.engine, self.office, self.agent, self.academy,
                                  self.states, config)
         self.agent.tasks = self.tasks
+        self.agent.commerce = self.commerce
         self.meetings = MeetingManager(self.memory, self.engine, self.office, self.states)
         self.training = Training(self.memory, self.engine, self.guardian, self.office, self.agent, self.academy)
         self.scheduler = Scheduler(self.memory, config, self.academy, self.guardian)
@@ -83,8 +86,10 @@ class Core:
         self.training.start()
         self.tasks.start()
         self.scheduler.start()
+        self.commerce.start()
 
     def close(self):
+        self.commerce.stop()
         self.scheduler.stop()
         self.tasks.stop()
         self.training.stop()
@@ -107,6 +112,7 @@ class Core:
             "memory_db": db, "ram": {"alodbe_bytes": res["alodbe_ram_bytes"], "budget_bytes": res["alodbe_ram_budget_bytes"],
                                      "system_percent": res["system_ram_percent"], "system_ok": res["system_ok"]},
             "job_object": res["job_object"].get("active", False),
+            "commerce": {"worker_alive": self.commerce.queue.status()["worker_alive"], "network": self.commerce.fetcher.enabled},
             "internet_enabled": self.config.internet_enabled, "autonomous_enabled": self.config.autonomous_enabled,
         }
 
@@ -119,6 +125,7 @@ class Core:
             "academy_v2": "active (eğitim paketleri, onay merkezi, seviye sınavları; hafıza tabanlı, fine-tuning değil)",
             "autonomous": "enabled" if self.config.autonomous_enabled else
                           "disabled (kullanıcı görevleri, gece programı ve bakım yedeği bağımsızdır)",
+            "commerce": f"active (15 araç; ağ erişimi {'açık' if self.commerce.fetcher.enabled else 'kapalı'}; satın alma yok)",
             "voice": voice.status()["status"], "office": "active (10 karakter, 3D ofis tarayıcıda)",
             "datasets": datasets.status(self.memory)["verified_pairs"],
         }

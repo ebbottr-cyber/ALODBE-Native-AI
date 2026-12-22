@@ -1,0 +1,732 @@
+{
+ "note": "Araştırma başlıklarıdır; piyasa verisi değildir. hs_candidate yalnızca adaydır, gümrük müşaviriyle doğrulanır.",
+ "categories": [
+  {
+   "id": "otomobil",
+   "name": "Otomobil aksesuarları",
+   "hs_candidate": "8708.29",
+   "words": [
+    "otomobil",
+    "araba",
+    "oto",
+    "araç aksesuar"
+   ],
+   "seeds": [
+    {
+     "tr": "araç içi telefon tutucu",
+     "en": "car phone holder",
+     "zh": "车载手机支架"
+    },
+    {
+     "tr": "bagaj düzenleyici",
+     "en": "car trunk organizer",
+     "zh": "汽车后备箱收纳箱"
+    },
+    {
+     "tr": "koltuk arkası düzenleyici",
+     "en": "car backseat organizer",
+     "zh": "汽车座椅背收纳袋"
+    },
+    {
+     "tr": "araba güneşliği",
+     "en": "car windshield sunshade",
+     "zh": "汽车遮阳挡"
+    },
+    {
+     "tr": "direksiyon kılıfı",
+     "en": "steering wheel cover",
+     "zh": "方向盘套"
+    }
+   ]
+  },
+  {
+   "id": "ev",
+   "name": "Ev ve yaşam",
+   "hs_candidate": "3924.90",
+   "words": [
+    "ev ve yaşam",
+    "ev yaşam",
+    "ev ürün"
+   ],
+   "seeds": [
+    {
+     "tr": "kapı altı rüzgar kesici",
+     "en": "door draft stopper",
+     "zh": "门底密封条"
+    },
+    {
+     "tr": "yastık sıkıştırma hurcu",
+     "en": "vacuum storage bag",
+     "zh": "真空收纳袋"
+    },
+    {
+     "tr": "kaydırmaz halı altı",
+     "en": "anti slip rug pad",
+     "zh": "地毯防滑垫"
+    },
+    {
+     "tr": "çamaşır filesi",
+     "en": "mesh laundry bag",
+     "zh": "洗衣网袋"
+    },
+    {
+     "tr": "duş başlığı tutucu",
+     "en": "shower head holder",
+     "zh": "花洒支架"
+    }
+   ]
+  },
+  {
+   "id": "evduzen",
+   "name": "Ev düzenleme",
+   "hs_candidate": "3924.90",
+   "words": [
+    "ev düzen",
+    "düzenleyici",
+    "organizer"
+   ],
+   "seeds": [
+    {
+     "tr": "çekmece düzenleyici",
+     "en": "drawer organizer",
+     "zh": "抽屉收纳盒"
+    },
+    {
+     "tr": "kablo düzenleyici",
+     "en": "cable organizer",
+     "zh": "理线器"
+    },
+    {
+     "tr": "ayakkabı düzenleyici",
+     "en": "shoe organizer",
+     "zh": "鞋子收纳"
+    },
+    {
+     "tr": "askı aparatı",
+     "en": "space saving hanger",
+     "zh": "多功能衣架"
+    },
+    {
+     "tr": "yapışkanlı duvar rafı",
+     "en": "adhesive wall shelf",
+     "zh": "免打孔置物架"
+    }
+   ]
+  },
+  {
+   "id": "mutfak",
+   "name": "Mutfak aksesuarları",
+   "hs_candidate": "3924.10",
+   "words": [
+    "mutfak"
+   ],
+   "seeds": [
+    {
+     "tr": "silikon spatula seti",
+     "en": "silicone spatula set",
+     "zh": "硅胶铲套装"
+    },
+    {
+     "tr": "baharat düzenleyici",
+     "en": "spice rack organizer",
+     "zh": "调料置物架"
+    },
+    {
+     "tr": "sebze doğrayıcı",
+     "en": "manual vegetable chopper",
+     "zh": "手动切菜器"
+    },
+    {
+     "tr": "silikon kapak seti",
+     "en": "silicone stretch lids",
+     "zh": "硅胶保鲜盖"
+    },
+    {
+     "tr": "lavabo süzgeci",
+     "en": "sink strainer",
+     "zh": "水槽过滤网"
+    }
+   ]
+  },
+  {
+   "id": "telefon",
+   "name": "Telefon aksesuarları",
+   "hs_candidate": "3926.90",
+   "words": [
+    "telefon",
+    "cep telefonu"
+   ],
+   "seeds": [
+    {
+     "tr": "masaüstü telefon standı",
+     "en": "desktop phone stand",
+     "zh": "桌面手机支架"
+    },
+    {
+     "tr": "telefon askı ipi",
+     "en": "phone lanyard",
+     "zh": "手机挂绳"
+    },
+    {
+     "tr": "kablo koruyucu",
+     "en": "cable protector",
+     "zh": "数据线保护套"
+    },
+    {
+     "tr": "manyetik telefon halkası",
+     "en": "magnetic phone ring",
+     "zh": "磁吸指环支架"
+    },
+    {
+     "tr": "su geçirmez telefon kılıfı",
+     "en": "waterproof phone pouch",
+     "zh": "手机防水袋"
+    }
+   ]
+  },
+  {
+   "id": "bilgisayar",
+   "name": "Bilgisayar aksesuarları",
+   "hs_candidate": "8473.30",
+   "words": [
+    "bilgisayar",
+    "laptop",
+    "notebook"
+   ],
+   "seeds": [
+    {
+     "tr": "laptop standı",
+     "en": "laptop stand",
+     "zh": "笔记本支架"
+    },
+    {
+     "tr": "kaymaz mouse pad",
+     "en": "desk mouse pad",
+     "zh": "桌垫鼠标垫"
+    },
+    {
+     "tr": "klavye bilek desteği",
+     "en": "keyboard wrist rest",
+     "zh": "键盘腕托"
+    },
+    {
+     "tr": "laptop kılıfı",
+     "en": "laptop sleeve",
+     "zh": "笔记本内胆包"
+    },
+    {
+     "tr": "klavye temizleme seti",
+     "en": "keyboard cleaning kit",
+     "zh": "键盘清洁套装"
+    }
+   ]
+  },
+  {
+   "id": "evcil",
+   "name": "Evcil hayvan ürünleri",
+   "hs_candidate": "4201.00",
+   "words": [
+    "evcil",
+    "kedi",
+    "köpek",
+    "pet"
+   ],
+   "seeds": [
+    {
+     "tr": "kedi köpek tüy toplayıcı",
+     "en": "pet hair remover",
+     "zh": "宠物粘毛器"
+    },
+    {
+     "tr": "yavaşlatıcı mama kabı",
+     "en": "slow feeder bowl",
+     "zh": "宠物慢食碗"
+    },
+    {
+     "tr": "köpek gezdirme tasması",
+     "en": "dog leash",
+     "zh": "狗牵引绳"
+    },
+    {
+     "tr": "kedi tırmalama matı",
+     "en": "cat scratching mat",
+     "zh": "猫抓垫"
+    },
+    {
+     "tr": "evcil hayvan tarağı",
+     "en": "pet grooming brush",
+     "zh": "宠物梳"
+    }
+   ]
+  },
+  {
+   "id": "spor",
+   "name": "Spor aksesuarları",
+   "hs_candidate": "9506.91",
+   "words": [
+    "spor",
+    "fitness",
+    "egzersiz"
+   ],
+   "seeds": [
+    {
+     "tr": "direnç bandı seti",
+     "en": "resistance bands set",
+     "zh": "弹力带套装"
+    },
+    {
+     "tr": "yoga blok",
+     "en": "yoga block",
+     "zh": "瑜伽砖"
+    },
+    {
+     "tr": "atlama ipi",
+     "en": "jump rope",
+     "zh": "跳绳"
+    },
+    {
+     "tr": "spor el havlusu",
+     "en": "cooling sports towel",
+     "zh": "运动冷感毛巾"
+    },
+    {
+     "tr": "masaj topu",
+     "en": "massage ball",
+     "zh": "按摩球"
+    }
+   ]
+  },
+  {
+   "id": "kamp",
+   "name": "Kamp ve outdoor",
+   "hs_candidate": "6306.90",
+   "words": [
+    "kamp",
+    "outdoor"
+   ],
+   "seeds": [
+    {
+     "tr": "katlanır kamp tabağı seti",
+     "en": "camping tableware set",
+     "zh": "露营餐具套装"
+    },
+    {
+     "tr": "sırt çantası yağmurluğu",
+     "en": "backpack rain cover",
+     "zh": "背包防雨罩"
+    },
+    {
+     "tr": "karabina seti",
+     "en": "carabiner clip",
+     "zh": "登山扣"
+    },
+    {
+     "tr": "piknik örtüsü",
+     "en": "waterproof picnic mat",
+     "zh": "防潮野餐垫"
+    },
+    {
+     "tr": "çadır kazığı",
+     "en": "tent pegs",
+     "zh": "帐篷地钉"
+    }
+   ]
+  },
+  {
+   "id": "bahce",
+   "name": "Bahçe ürünleri",
+   "hs_candidate": "8201.90",
+   "words": [
+    "bahçe",
+    "balkon"
+   ],
+   "seeds": [
+    {
+     "tr": "bahçe eldiveni",
+     "en": "garden gloves",
+     "zh": "园艺手套"
+    },
+    {
+     "tr": "bitki bağlama klipsi",
+     "en": "plant support clips",
+     "zh": "植物固定夹"
+    },
+    {
+     "tr": "damlama sulama seti",
+     "en": "drip irrigation kit",
+     "zh": "滴灌套装"
+    },
+    {
+     "tr": "fide saksısı",
+     "en": "seedling tray",
+     "zh": "育苗盘"
+    },
+    {
+     "tr": "bahçe el aleti seti",
+     "en": "garden hand tool set",
+     "zh": "园艺工具套装"
+    }
+   ]
+  },
+  {
+   "id": "hirdavat",
+   "name": "Hırdavat",
+   "hs_candidate": "7318.15",
+   "words": [
+    "hırdavat",
+    "nalbur"
+   ],
+   "seeds": [
+    {
+     "tr": "vida seti",
+     "en": "screw assortment kit",
+     "zh": "螺丝套装"
+    },
+    {
+     "tr": "kablo bağı",
+     "en": "cable ties",
+     "zh": "扎带"
+    },
+    {
+     "tr": "mobilya ayak keçesi",
+     "en": "furniture felt pads",
+     "zh": "家具脚垫"
+    },
+    {
+     "tr": "yapışkanlı askı",
+     "en": "adhesive hooks",
+     "zh": "无痕挂钩"
+    },
+    {
+     "tr": "kapı stoperi",
+     "en": "door stopper",
+     "zh": "门挡"
+    }
+   ]
+  },
+  {
+   "id": "elalet",
+   "name": "El aletleri",
+   "hs_candidate": "8205.59",
+   "words": [
+    "el alet",
+    "tamir"
+   ],
+   "seeds": [
+    {
+     "tr": "tornavida seti",
+     "en": "precision screwdriver set",
+     "zh": "精密螺丝刀套装"
+    },
+    {
+     "tr": "manyetik bileklik",
+     "en": "magnetic wristband tool",
+     "zh": "磁性手腕带"
+    },
+    {
+     "tr": "şerit metre",
+     "en": "tape measure",
+     "zh": "卷尺"
+    },
+    {
+     "tr": "takım çantası düzenleyici",
+     "en": "tool box organizer",
+     "zh": "工具收纳盒"
+    },
+    {
+     "tr": "alyan seti",
+     "en": "hex key set",
+     "zh": "内六角扳手套装"
+    }
+   ]
+  },
+  {
+   "id": "ofis",
+   "name": "Ofis aksesuarları",
+   "hs_candidate": "3926.10",
+   "words": [
+    "ofis",
+    "kırtasiye"
+   ],
+   "seeds": [
+    {
+     "tr": "masaüstü düzenleyici",
+     "en": "desk organizer",
+     "zh": "桌面收纳盒"
+    },
+    {
+     "tr": "evrak rafı",
+     "en": "document tray",
+     "zh": "文件架"
+    },
+    {
+     "tr": "monitör yükseltici",
+     "en": "monitor riser stand",
+     "zh": "显示器增高架"
+    },
+    {
+     "tr": "kitap ayracı",
+     "en": "book ends",
+     "zh": "书立"
+    },
+    {
+     "tr": "haftalık planlayıcı",
+     "en": "weekly planner pad",
+     "zh": "周计划本"
+    }
+   ]
+  },
+  {
+   "id": "seyahat",
+   "name": "Seyahat aksesuarları",
+   "hs_candidate": "4202.92",
+   "words": [
+    "seyahat",
+    "yolculuk",
+    "bavul"
+   ],
+   "seeds": [
+    {
+     "tr": "bavul içi düzenleyici",
+     "en": "packing cubes",
+     "zh": "旅行收纳袋"
+    },
+    {
+     "tr": "seyahat boyun yastığı",
+     "en": "travel neck pillow",
+     "zh": "旅行颈枕"
+    },
+    {
+     "tr": "bavul etiketi",
+     "en": "luggage tag",
+     "zh": "行李牌"
+    },
+    {
+     "tr": "seyahat şişe seti",
+     "en": "travel bottles set",
+     "zh": "旅行分装瓶"
+    },
+    {
+     "tr": "bavul kılıfı",
+     "en": "luggage cover",
+     "zh": "行李箱保护套"
+    }
+   ]
+  },
+  {
+   "id": "bakim",
+   "name": "Kişisel bakım aksesuarları",
+   "hs_candidate": "9615.11",
+   "words": [
+    "kişisel bakım",
+    "kozmetik aksesuar",
+    "güzellik"
+   ],
+   "seeds": [
+    {
+     "tr": "makyaj düzenleyici",
+     "en": "makeup organizer",
+     "zh": "化妆品收纳盒"
+    },
+    {
+     "tr": "saç tokası seti",
+     "en": "hair claw clip set",
+     "zh": "发夹套装"
+    },
+    {
+     "tr": "makyaj fırçası temizleyici",
+     "en": "makeup brush cleaning mat",
+     "zh": "化妆刷清洗垫"
+    },
+    {
+     "tr": "duş lifi",
+     "en": "bath sponge",
+     "zh": "沐浴球"
+    },
+    {
+     "tr": "kafa masaj aleti",
+     "en": "scalp massager brush",
+     "zh": "头皮按摩刷"
+    }
+   ]
+  },
+  {
+   "id": "bebek",
+   "name": "Anne ve bebek ürünleri",
+   "hs_candidate": "3924.90",
+   "words": [
+    "bebek",
+    "anne"
+   ],
+   "seeds": [
+    {
+     "tr": "bebek arabası düzenleyici",
+     "en": "stroller organizer",
+     "zh": "婴儿车收纳袋"
+    },
+    {
+     "tr": "köşe koruyucu",
+     "en": "corner protector baby safety",
+     "zh": "防撞角"
+    },
+    {
+     "tr": "bebek bakım çantası",
+     "en": "diaper bag",
+     "zh": "妈咪包"
+    },
+    {
+     "tr": "silikon mama önlüğü",
+     "en": "silicone baby bib",
+     "zh": "硅胶围兜"
+    },
+    {
+     "tr": "dolap kilidi",
+     "en": "child safety lock",
+     "zh": "儿童安全锁"
+    }
+   ]
+  },
+  {
+   "id": "oyuncak",
+   "name": "Oyuncak",
+   "hs_candidate": "9503.00",
+   "words": [
+    "oyuncak"
+   ],
+   "seeds": [
+    {
+     "tr": "ahşap yapboz",
+     "en": "wooden puzzle",
+     "zh": "木制拼图"
+    },
+    {
+     "tr": "eğitici kart",
+     "en": "educational flash cards",
+     "zh": "早教卡片"
+    },
+    {
+     "tr": "yapı blokları",
+     "en": "building blocks",
+     "zh": "积木"
+    },
+    {
+     "tr": "kum oyuncakları",
+     "en": "beach sand toys",
+     "zh": "沙滩玩具"
+    },
+    {
+     "tr": "stres topu",
+     "en": "stress ball",
+     "zh": "减压球"
+    }
+   ]
+  },
+  {
+   "id": "hobi",
+   "name": "Hobi ürünleri",
+   "hs_candidate": "9608.99",
+   "words": [
+    "hobi",
+    "el işi"
+   ],
+   "seeds": [
+    {
+     "tr": "elmas boyama seti",
+     "en": "diamond painting kit",
+     "zh": "钻石画"
+    },
+    {
+     "tr": "örgü şişi seti",
+     "en": "knitting needle set",
+     "zh": "毛衣针套装"
+    },
+    {
+     "tr": "boyama fırçası seti",
+     "en": "paint brush set",
+     "zh": "画笔套装"
+    },
+    {
+     "tr": "boncuk seti",
+     "en": "bead kit jewelry making",
+     "zh": "串珠套装"
+    },
+    {
+     "tr": "kaligrafi kalemi",
+     "en": "calligraphy pen set",
+     "zh": "书法笔套装"
+    }
+   ]
+  },
+  {
+   "id": "hediye",
+   "name": "Hediyelik eşya",
+   "hs_candidate": "8306.29",
+   "words": [
+    "hediye"
+   ],
+   "seeds": [
+    {
+     "tr": "anahtarlık",
+     "en": "keychain",
+     "zh": "钥匙扣"
+    },
+    {
+     "tr": "kupa altlığı",
+     "en": "coaster set",
+     "zh": "杯垫套装"
+    },
+    {
+     "tr": "hediye kutusu",
+     "en": "gift box",
+     "zh": "礼品盒"
+    },
+    {
+     "tr": "fotoğraf mandalı",
+     "en": "photo clip string",
+     "zh": "照片夹"
+    },
+    {
+     "tr": "mini figür",
+     "en": "desk figurine",
+     "zh": "桌面摆件"
+    }
+   ]
+  },
+  {
+   "id": "dekor",
+   "name": "Dekorasyon",
+   "hs_candidate": "8306.29",
+   "words": [
+    "dekor",
+    "süs"
+   ],
+   "seeds": [
+    {
+     "tr": "duvar rafı",
+     "en": "floating wall shelf",
+     "zh": "墙上置物架"
+    },
+    {
+     "tr": "yapay çiçek",
+     "en": "artificial flowers",
+     "zh": "仿真花"
+    },
+    {
+     "tr": "mumluk",
+     "en": "candle holder",
+     "zh": "烛台"
+    },
+    {
+     "tr": "duvar stickerı",
+     "en": "wall sticker",
+     "zh": "墙贴"
+    },
+    {
+     "tr": "dekoratif saksı",
+     "en": "decorative flower pot",
+     "zh": "装饰花盆"
+    }
+   ]
+  }
+ ]
+}

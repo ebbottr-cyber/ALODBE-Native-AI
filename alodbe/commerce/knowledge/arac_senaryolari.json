@@ -1,0 +1,241 @@
+[
+ {
+  "text": "Alodbe, Alibaba'dan kârlı 100 ürün bul.",
+  "intent": "discover",
+  "args": {
+   "count": 100,
+   "source": "alibaba"
+  }
+ },
+ {
+  "text": "50 bin TL sermayeyle ne satabilirim?",
+  "intent": "capital",
+  "args": {
+   "budget": 50000
+  }
+ },
+ {
+  "text": "Otomobil aksesuarlarını araştır.",
+  "intent": "discover",
+  "args": {
+   "category": "otomobil"
+  }
+ },
+ {
+  "text": "Çin'den almak mı Türkiye'den almak mı daha mantıklı?",
+  "intent": "sourcing",
+  "args": {}
+ },
+ {
+  "text": "Trendyol'da rekabeti düşük ürünleri bul.",
+  "intent": "low_competition",
+  "args": {
+   "source": "trendyol"
+  }
+ },
+ {
+  "text": "En az yüzde 30 tahmini kâr marjı olan ürünleri listele.",
+  "intent": "list",
+  "args": {
+   "min_margin": 0.3
+  }
+ },
+ {
+  "text": "Bu ürünün gümrük maliyetini hesapla.",
+  "intent": "customs",
+  "args": {}
+ },
+ {
+  "text": "Bu tedarikçi güvenilir mi?",
+  "intent": "supplier",
+  "args": {}
+ },
+ {
+  "text": "Bu ürünün Türkiye'deki rakiplerini göster.",
+  "intent": "competitors",
+  "args": {}
+ },
+ {
+  "text": "Bana günlük e-ticaret raporu hazırla.",
+  "intent": "daily_report",
+  "args": {}
+ },
+ {
+  "text": "Geçen haftaki fırsatlarla bugünkileri karşılaştır.",
+  "intent": "compare",
+  "args": {
+   "days": 7
+  }
+ },
+ {
+  "text": "Başarısız ürün önerilerinden öğren.",
+  "intent": "learn",
+  "args": {}
+ },
+ {
+  "text": "100.000 TL bütçem var, hangi ürünleri satayım?",
+  "intent": "capital",
+  "args": {
+   "budget": 100000
+  }
+ },
+ {
+  "text": "#12 numaralı ürünün kârlılığını hesapla",
+  "intent": "profit",
+  "args": {
+   "product_id": 12
+  }
+ },
+ {
+  "text": "Mutfak ürünlerinde marjı %25 üzerinde olanları göster",
+  "intent": "list",
+  "args": {
+   "min_margin": 0.25,
+   "category": "mutfak"
+  }
+ },
+ {
+  "text": "Kamp ürünlerinde fırsat bul",
+  "intent": "discover",
+  "args": {
+   "category": "kamp"
+  }
+ },
+ {
+  "text": "En iyi 20 ürünü listele",
+  "intent": "list",
+  "args": {
+   "count": 20
+  }
+ },
+ {
+  "text": "Veri kaynaklarının durumu nedir?",
+  "intent": "sources",
+  "args": {}
+ },
+ {
+  "text": "Merhaba, nasılsın?",
+  "intent": null,
+  "args": {}
+ },
+ {
+  "text": "Otomobilimin sigortası ne zaman bitiyor?",
+  "intent": null,
+  "args": {}
+ },
+ {
+  "text": "Bana kısa bir hikaye yaz",
+  "intent": null,
+  "args": {}
+ },
+ {
+  "text": "Python'da liste nasıl sıralanır?",
+  "intent": null,
+  "args": {}
+ },
+ {
+  "text": "Bütçemi nasıl yönetirim?",
+  "intent": null,
+  "args": {}
+ },
+ {
+  "text": "Yarın bebek için doktor randevusu var, hatırlat",
+  "intent": null,
+  "args": {}
+ },
+ {
+  "text": "Ürün geliştirme konusunda bana hikaye anlat",
+  "intent": null,
+  "args": {}
+ },
+ {
+  "text": "Bütçem 5000 TL, tatile nereye gideyim",
+  "intent": null,
+  "args": {}
+ },
+ {
+  "text": "arabamı satmak istiyorum 500 bin TL eder mi",
+  "intent": null,
+  "args": {}
+ },
+ {
+  "text": "Bu ay 20 bin TL maaş aldım",
+  "intent": null,
+  "args": {}
+ },
+ {
+  "text": "Trendyol hisse senedi var mı",
+  "intent": null,
+  "args": {}
+ },
+ {
+  "text": "KDV nedir",
+  "intent": null,
+  "args": {}
+ },
+ {
+  "text": "Evimi temizlemek için ürün önerir misin",
+  "intent": null,
+  "args": {}
+ },
+ {
+  "text": "Yarın toplantı raporu hazırla",
+  "intent": null,
+  "args": {}
+ },
+ {
+  "text": "günlük raporumu göster",
+  "intent": null,
+  "args": {}
+ },
+ {
+  "text": "amazon ormanları hakkında araştırma yap",
+  "intent": null,
+  "args": {}
+ },
+ {
+  "text": "Spor yapmanın faydalarını araştır",
+  "intent": null,
+  "args": {}
+ },
+ {
+  "text": "otomobil sektörünü araştır",
+  "intent": null,
+  "args": {}
+ },
+ {
+  "text": "Bütçem 100 bin TL ev almak istiyorum",
+  "intent": null,
+  "args": {}
+ },
+ {
+  "text": "En iyi 5 filmi listele",
+  "intent": null,
+  "args": {}
+ },
+ {
+  "text": "Oyuncak Hikayesi filmini bul",
+  "intent": null,
+  "args": {}
+ },
+ {
+  "text": "kahve makinesi önerir misin",
+  "intent": null,
+  "args": {}
+ },
+ {
+  "text": "anahtarımı ara",
+  "intent": null,
+  "args": {}
+ },
+ {
+  "text": "Çin'den gelen misafirlere ne ikram edeyim",
+  "intent": null,
+  "args": {}
+ },
+ {
+  "text": "şirketimin geçen haftaki satış raporunu karşılaştır",
+  "intent": null,
+  "args": {}
+ }
+]

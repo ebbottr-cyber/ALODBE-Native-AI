@@ -1,5 +1,6 @@
 // ALODBE panel: tüm ekranlar gerçek backend API'lerine bağlıdır (sahte veri veya işlevsiz düğme yoktur).
 import { Voice } from "/static/voice.js";
+import { commerce } from "/static/commerce.js";
 
 const $ = (id) => document.getElementById(id);
 const GB = 1024 ** 3;
@@ -108,6 +109,8 @@ function show(tab) {
 }
 document.querySelectorAll("#tabs button").forEach((button) => button.addEventListener("click", () => show(button.dataset.tab)));
 $("menu-btn").addEventListener("click", () => document.body.classList.toggle("nav-open"));
+
+loaders.commerce = commerce({ el, api, run, act, toast });
 
 // -- sağlık -----------------------------------------------------------------------
 async function refreshHealth() {

@@ -23,6 +23,7 @@ from .. import VERSION, voice
 from ..academy.practice import comparisons, next_lesson, schedule_practice
 from ..intelligence.profiles import profiles
 from ..backup import create_backup, list_backups
+from ..commerce.api import router as commerce_router
 from ..guardian.guardian import Busy
 from ..intelligence import benchmark, catalog
 from ..intelligence.engine import EngineError
@@ -724,6 +725,8 @@ def create_app(core, on_shutdown=None) -> FastAPI:
     @app.get("/api/backups")
     def backups():
         return list_backups(core.config)
+
+    app.include_router(commerce_router(core, guarded))
 
     @app.get("/")
     def index():

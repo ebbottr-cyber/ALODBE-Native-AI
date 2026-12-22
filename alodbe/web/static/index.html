@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>ALODBE — AI Ofis</title>
 <link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/commerce.css">
 <script type="module" src="/static/app.js"></script>
 </head>
 <body>
@@ -26,6 +27,7 @@
 <nav id="tabs" aria-label="Ekranlar">
   <button data-tab="office" class="active">🏢 3D Ofis</button>
   <button data-tab="chat">💬 Sohbet</button>
+  <button data-tab="commerce">🛒 Commerce AI</button>
   <button data-tab="staff">👥 Çalışanlar</button>
   <button data-tab="meetings">🗓 Toplantılar</button>
   <button data-tab="tasks">✅ Görevler <span id="task-count" class="badge hidden"></span></button>
@@ -85,6 +87,13 @@
         </form>
       </div>
     </div>
+  </section>
+
+  <!-- COMMERCE AI -->
+  <section id="tab-commerce" class="tab">
+    <div class="cx-title"><h2>Commerce AI</h2><small>Çin'den Türkiye'ye ürün araştırma ve kârlılık merkezi</small></div>
+    <div class="cx-layout"><div id="cx-tabs" role="navigation" aria-label="Commerce AI bölümleri"></div><div id="cx-view" aria-live="polite"></div></div>
+    <dialog id="cx-dialog" aria-label="Ürün ayrıntısı"><div id="cx-dialog-body"></div></dialog>
   </section>
 
   <!-- ÇALIŞANLAR -->

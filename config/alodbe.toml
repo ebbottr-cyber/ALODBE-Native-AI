@@ -1,4 +1,4 @@
-# ALODBE Native AI V1.2.2 yapılandırması
+# ALODBE Native AI V2.0.0 yapılandırması
 # Güvenlik sınırları yalnızca aşağı yönde değiştirilebilir (en fazla 10 GB RAM, en fazla %85 sistem RAM).
 
 [server]
@@ -40,3 +40,11 @@ wake_word = "alodbe"
 [backup]
 hour = 3                     # Günlük otomatik yedek saati (her zaman açık)
 keep = 14
+
+[commerce]
+network = false              # E-ticaret araştırma erişimi (INSTALL.ps1 sorar). Açıkken de her kaynak panelden izin ister.
+browser = false              # Playwright/Chromium ile sayfa işleme (INSTALL.ps1 -WithBrowser gerekir)
+daily_hour = 7               # Günlük TOP 100 raporu saati
+min_interval_seconds = 20    # Aynı kaynağa iki istek arası en az süre
+daily_requests_per_source = 200
+cpu_limit_percent = 85       # Sistem CPU bu sınırı aşarsa yeni araştırma görevi başlamaz

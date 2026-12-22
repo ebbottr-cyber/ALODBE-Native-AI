@@ -155,3 +155,70 @@ function Format-Listener($Listener) {
         "$($_.LocalAddress):$($_.LocalPort) PID $($_.OwningProcess) $name"
     }) -join '; '
 }
+
+# -- Commerce Hunter (V2.0.0) ---------------------------------------------------------------------------------
+$script:AppItems = @('alodbe', 'tests', 'config', 'tools', 'academy_src', 'docs', 'README.md', 'CHANGELOG.md', 'SECURITY.md', 'TEST_REPORT.md',
+                     'requirements.txt', 'requirements.lock', 'requirements-browser.lock', 'requirements-ml.lock', 'LICENSE-NOTICES.md')
+$script:RootScripts = @('start.ps1', 'stop.ps1', 'uninstall.ps1', 'backup.ps1', 'diagnose.ps1', 'update.ps1', 'remote-access.ps1',
+                        'healthcheck.ps1', 'train.ps1', 'rollback.ps1')
+
+# E/H sorusu. Etkileşimsiz oturumda veya boş yanıtta HAYIR kabul edilir.
+function Read-YesNo([string]$Question) {
+    try { $answer = Read-Host "$Question (E/H, varsayılan H)" } catch { return $false }
+    return ([string]$answer).Trim() -match '^(e|evet|y|yes)$'
+}
+
+# Pazaryeri araştırması için internet izni. İzin verilse bile her kaynak panelde ayrıca onaylanır.
+function Confirm-CommerceNetwork([string]$Current) {
+    if ($Current -eq 'on') { return 'keep' }
+    Write-Host ''
+    Write-Host 'Commerce AI ürün araştırması için internete çıkış izni:' -ForegroundColor White
+    Write-Host '  - Yalnızca listelenen pazaryeri/veri kaynaklarına, salt okunur (GET) istek yapılır.'
+    Write-Host '  - robots.txt ve hız sınırlarına uyulur; CAPTCHA ve giriş ekranları aşılmaz.'
+    Write-Host '  - Satın alma, ödeme ve tedarikçiye mesaj her durumda kapalıdır.'
+    Write-Host '  - Her kaynağı ayrıca panelden (Commerce AI > Kaynaklar) onaylamanız gerekir.'
+    if (Read-YesNo '  İzin veriyor musunuz?') { return 'on' }
+    Write-Host '  İzin verilmedi. Sonradan: .\UPDATE.ps1 -CommerceNetwork' -ForegroundColor Yellow
+    return 'keep'
+}
+
+function Get-CommerceNetwork([string]$Root) {
+    $file = Join-Path $Root 'config\alodbe.toml'
+    if (-not (Test-Path -LiteralPath $file)) { return 'off' }
+    $section = ''
+    foreach ($line in Get-Content -LiteralPath $file -Encoding UTF8) {
+        if ($line -match '^\s*\[([^\]]+)\]') { $section = $Matches[1] }
+        elseif ($section -eq 'commerce' -and $line -match '^\s*network\s*=\s*true') { return 'on' }
+    }
+    return 'off'
+}
+
+function Set-CommerceSwitch([string]$Root, [string]$Name, [string]$LogFile) {
+    Invoke-Native (Join-Path $Root 'venv\Scripts\python.exe') @('-m', 'alodbe', '--root', $Root, 'commerce', $Name) -LogFile $LogFile -WorkingDirectory (Join-Path $Root 'app')
+}
+
+# İsteğe bağlı bileşenler PyPI'dan, kilit dosyasındaki SHA256 özetleriyle kurulur. Hata kurulumu bozmaz; uyarı verilir.
+function Install-CommerceOptional([string]$Root, [bool]$Browser, [bool]$ML, [string]$LogFile) {
+    $py = Join-Path $Root 'venv\Scripts\python.exe'
+    $app = Join-Path $Root 'app'
+    $pip = @('-m', 'pip', 'install', '--require-hashes', '--only-binary', ':all:', '--disable-pip-version-check', '-r')
+    if ($Browser) {
+        Write-Step 'İsteğe bağlı: Playwright ve Chromium'
+        $old = $env:PLAYWRIGHT_BROWSERS_PATH
+        try {
+            $env:PLAYWRIGHT_BROWSERS_PATH = Join-Path $Root 'runtime\browsers'
+            Invoke-Native $py ($pip + (Join-Path $app 'requirements-browser.lock')) -LogFile $LogFile
+            Invoke-Native $py @('-m', 'playwright', 'install', 'chromium') -LogFile $LogFile
+            Set-CommerceSwitch $Root 'browser-on' $LogFile
+            Write-Ok 'Tarayıcı kuruldu ve açıldı'
+        } catch { Write-Warn2 "Tarayıcı kurulamadı ($($_.Exception.Message)); araştırma HTTP istemcisiyle çalışır" }
+        finally { $env:PLAYWRIGHT_BROWSERS_PATH = $old }
+    }
+    if ($ML) {
+        Write-Step 'İsteğe bağlı: LightGBM ve River (deneysel)'
+        try {
+            Invoke-Native $py ($pip + (Join-Path $app 'requirements-ml.lock')) -LogFile $LogFile
+            Write-Ok 'Deneysel öğrenme bileşenleri kuruldu'
+        } catch { Write-Warn2 "LightGBM/River kurulamadı ($($_.Exception.Message)); kural tabanlı öğrenme çalışır" }
+    }
+}

@@ -33,6 +33,10 @@ DEFAULTS: dict[str, dict] = {
     "tasks": {"max_attempts": 2, "retry_delay_seconds": 60},
     "voice": {"browser_recognition": False, "wake_word": "alodbe"},
     "backup": {"hour": 3, "keep": 14},
+    # Commerce Hunter. network yalnızca yönetici tarafından açılır (LocalService config klasörüne yazamaz);
+    # ayrıca her kaynak panelden tek tek izin ister.
+    "commerce": {"network": False, "browser": False, "daily_hour": 7, "min_interval_seconds": 20,
+                 "daily_requests_per_source": 200, "cpu_limit_percent": 85},
     # Telefondan erişim: yalnızca Tailscale (tailscale serve) üzerinden, şifreli. remote-access.ps1 ile ayarlanır.
     "remote": {"enabled": False, "hosts": [], "password_hash": "", "session_hours": 12},
 }
@@ -138,6 +142,15 @@ def load(path: Path | None = None, root: Path | None = None) -> Config:
     if not isinstance(cfg["voice"]["wake_word"], str) or not cfg["voice"]["wake_word"].strip():
         raise ConfigError("voice.wake_word boş olamaz")
 
+    commerce = cfg["commerce"]
+    for key in ("network", "browser"):
+        if not isinstance(commerce[key], bool):
+            raise ConfigError(f"commerce.{key} true veya false olmalı")
+    _number(commerce["daily_hour"], "commerce.daily_hour", 0, 23, int)
+    _number(commerce["min_interval_seconds"], "commerce.min_interval_seconds", 5, 3600, int)
+    _number(commerce["daily_requests_per_source"], "commerce.daily_requests_per_source", 1, 2000, int)
+    _number(commerce["cpu_limit_percent"], "commerce.cpu_limit_percent", 20, 95, int)
+
     _check_remote(cfg["remote"])
 
     exe = "llama-server.exe" if os.name == "nt" else "llama-server"
@@ -203,6 +216,34 @@ def write_remote(path: Path, enabled: bool, hosts: list[str], password_hash: str
     values = tomllib.loads(candidate)
     _merge(values)
     _check_remote({**DEFAULTS["remote"], **values.get("remote", {})})
+    tmp = path.with_suffix(".toml.tmp")
+    tmp.write_text(candidate, encoding="utf-8")
+    tmp.replace(path)
+
+
+def write_commerce(path: Path, network: bool, browser: bool | None = None) -> None:
+    """[commerce] network/browser anahtarlarını yazar (yalnızca yönetici betiği çağırır); diğer satırlar korunur."""
+    import re
+    path = Path(path)
+    lines = path.read_text(encoding="utf-8-sig").splitlines() if path.exists() else []
+    values = {"network": network} | ({} if browser is None else {"browser": browser})
+    start = next((i for i, line in enumerate(lines) if re.match(r"^\s*\[commerce\]", line)), None)
+    if start is None:
+        # [remote] bloğu dosya sonunda yönetilir; önüne eklemek yerine sona yeni bölüm eklemek TOML'da geçerlidir.
+        lines += ["", "[commerce]"]
+        start = len(lines) - 1
+    end = next((i for i in range(start + 1, len(lines)) if re.match(r"^\s*\[", lines[i])), len(lines))
+    for key, value in values.items():
+        text = f"{key} = {'true' if value else 'false'}"
+        at = next((i for i in range(start + 1, end) if re.match(rf"^\s*{key}\s*=", lines[i])), None)
+        if at is None:
+            lines.insert(start + 1, text)
+            end += 1
+        else:
+            comment = lines[at].partition("#")[2]
+            lines[at] = text + (f"  #{comment}" if comment else "")
+    candidate = "\n".join(lines).rstrip() + "\n"
+    _merge(tomllib.loads(candidate))
     tmp = path.with_suffix(".toml.tmp")
     tmp.write_text(candidate, encoding="utf-8")
     tmp.replace(path)

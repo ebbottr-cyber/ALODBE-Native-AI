@@ -9,7 +9,7 @@ import time
 from ..academy.recall import study_facts
 from ..intelligence.profiles import PROFILES
 from ..guardian.guardian import Busy
-from ..guardian.rules import Decision
+from ..guardian.rules import Action, Decision
 from ..intelligence.engine import EngineError
 from ..office.registry import Office
 from .tools import CURRENT_EMPLOYEE, Tool, ToolError
@@ -42,6 +42,7 @@ HELP = """Kullanılabilir komutlar:
 /öğren <konu> | <bilgi> | <kaynak> — Akademi öğrenme hattına bilgi ekler
 /rapor                       — bugünün gelişim raporu
 /görev <hedef>               — görevi kuyruğa alır; uzmanlara dağıtılır (model gerekir)
+/ticaret <istek>             — Commerce AI: ürün, kârlılık, gümrük, rakip, sermaye, rapor
 /durum                       — sistem durumu"""
 
 
@@ -81,6 +82,7 @@ class Agent:
         self.office = office or Office()
         self.states = states
         self.tasks = None  # TaskManager, Core tarafından bağlanır
+        self.commerce = None  # Commerce, Core tarafından bağlanır
 
     def _state(self, employee, state, detail=""):
         if self.states:
@@ -199,7 +201,13 @@ class Agent:
                   "tools": [], "used_memory": [], "model_used": False, "errors_checked": []}
         token = CURRENT_EMPLOYEE.set(persona)
         try:
-            if text.startswith("/"):
+            trade = self._trade(text, conversation_id)
+            if trade:
+                # E-ticaret komutları modelin tahminine bırakılmaz; araç doğrudan çalışır.
+                reply = trade["text"]
+                result["tools"].append({"tool": "eticaret", "arguments": {"islem": trade["intent"]} | trade["arguments"],
+                                        "status": trade["status"], "output": trade["text"][:4000], "report_id": trade["report_id"]})
+            elif text.startswith("/"):
                 reply = self.command(text, persona)
             else:
                 self._state(persona, "talking", text[:80])
@@ -217,6 +225,21 @@ class Agent:
         result["reply"], result["latency_ms"] = reply, latency
         return result
 
+    def _trade(self, text: str, conversation_id: int) -> dict | None:
+        if self.commerce is None:
+            return None
+        command = re.match(r"/(?:ticaret|eticaret)\b\s*(.*)", text, re.S | re.I)
+        if text.startswith("/") and not command:
+            return None
+        if self.guardian.decide(Action.COMMERCE_RESEARCH) is Decision.DENY:
+            return None
+        request = command.group(1) if command else text
+        found = self.commerce.answer(request, conversation_id)
+        if found or not command:
+            return found
+        return {"intent": "bilgi", "arguments": {}, "status": "done", "report_id": None,
+                "text": self.commerce.tool({"istek": request or "e-ticaret yönetimi"})}
+
     def _model_reply(self, text: str, history: list[dict], persona: str, result: dict, preview=None) -> str:
         if not self.engine.runtime_available():
             return ("Dil modeli çalışma zamanı (llama.cpp) kurulu değil. Sohbet için install.ps1 ile kurulumu "
@@ -226,6 +249,10 @@ class Agent:
                     "model indirin. Bu arada /yardım ile hafıza komutlarını kullanabilirsiniz.")
         errors = self.academy.relevant_errors(text)
         prompt, facts = self.system_prompt(persona, text, errors=errors)
+        if self.commerce is not None:
+            expertise = self.commerce.knowledge.prompt(text)
+            if expertise:
+                prompt += "\n\n" + expertise
         result["used_memory"] = [f["id"] for f in facts]
         messages = [{"role": "system", "content": prompt}]
         messages += [{"role": m["role"], "content": m["content"]} for m in history if m["role"] in ("user", "assistant")]

@@ -1,0 +1,316 @@
+[
+ {
+  "key": "vat_sale",
+  "value": 0.2,
+  "unit": "oran",
+  "status": "kaynakli",
+  "source": "KDV genel oranı (7346 sayılı Cumhurbaşkanı Kararı)",
+  "valid_from": "2023-07-10",
+  "note": "Bazı ürünlerde %1/%10 uygulanır; ürün için doğrulayın."
+ },
+ {
+  "key": "vat_import",
+  "value": 0.2,
+  "unit": "oran",
+  "status": "kaynakli",
+  "source": "KDV genel oranı (7346 sayılı Cumhurbaşkanı Kararı)",
+  "valid_from": "2023-07-10",
+  "note": "İthalat KDV'si; ürünün yurt içi oranıyla aynıdır."
+ },
+ {
+  "key": "vat_service",
+  "value": 0.2,
+  "unit": "oran",
+  "status": "kaynakli",
+  "source": "KDV genel oranı (7346 sayılı Cumhurbaşkanı Kararı)",
+  "valid_from": "2023-07-10",
+  "note": "Komisyon, kargo, reklam ve hizmet faturaları."
+ },
+ {
+  "key": "customs_duty",
+  "value": 0.05,
+  "unit": "oran",
+  "status": "varsayim",
+  "source": "Ön hesap varsayımı",
+  "url": "https://ticaret.gov.tr/ithalat",
+  "valid_from": "2026-01-01",
+  "note": "GTİP'e göre değişir. Kapsam olarak GTİP girip gerçek oranı yazın."
+ },
+ {
+  "key": "additional_duty",
+  "value": 0.3,
+  "unit": "oran",
+  "status": "varsayim",
+  "source": "Ön hesap varsayımı (ihtiyatlı)",
+  "url": "https://ticaret.gov.tr/ithalat/ithalat-mevzuati/ithalat-rejimi-karari-igv-karari-ve-ithalat-tebligleri/2-ithalatta-ilave-gumruk-vergisi-uygulanmasina-iliskin-karar-karar-sayisi-3351-karar-metni-ve-tablolar-konsolide-edilmis-olup-gunceldir",
+  "valid_from": "2026-01-01",
+  "note": "3351 sayılı İGV Kararı tabloları GTİP bazlıdır. 2026 haberlerinde %48'e kadar oranlar geçer. Damping vergisi ayrıca kontrol edilir."
+ },
+ {
+  "key": "kkdf",
+  "value": 0.0,
+  "unit": "oran",
+  "status": "varsayim",
+  "source": "Peşin ödeme varsayımı",
+  "valid_from": "2026-01-01",
+  "note": "Vadeli ithalatta KKDF doğabilir; müşavire sorun."
+ },
+ {
+  "key": "ecommerce_withholding",
+  "value": 0.01,
+  "unit": "oran",
+  "status": "varsayim",
+  "source": "E-ticaret ödemelerinde gelir/kurumlar vergisi kesintisi",
+  "valid_from": "2025-01-01",
+  "note": "Gider değil, vergiye mahsup edilen nakit akışı kalemi. Güncel oranı GİB'den doğrulayın."
+ },
+ {
+  "key": "commission",
+  "value": 0.2,
+  "unit": "oran",
+  "status": "varsayim",
+  "source": "Pazaryeri komisyonu ön hesap varsayımı",
+  "valid_from": "2026-01-01",
+  "note": "Kategoriye göre yaklaşık %6-28 arası yayımlanıyor; satıcı panelindeki oranı girin."
+ },
+ {
+  "key": "commission_vat_included",
+  "value": 1,
+  "unit": "1/0",
+  "status": "varsayim",
+  "source": "Komisyon oranı KDV dahil kabul edildi",
+  "valid_from": "2026-01-01",
+  "note": "Kaynaklar çelişkili; satıcı sözleşmenizden doğrulayın. 0 = KDV ayrıca eklenir."
+ },
+ {
+  "key": "service_fee",
+  "value": 12,
+  "unit": "TL/sipariş",
+  "status": "varsayim",
+  "source": "Ön hesap varsayımı",
+  "valid_from": "2026-01-01",
+  "note": "Platform hizmet bedeli, KDV hariç."
+ },
+ {
+  "key": "domestic_cargo",
+  "value": 90,
+  "unit": "TL/sipariş",
+  "status": "varsayim",
+  "source": "Ön hesap varsayımı",
+  "valid_from": "2026-01-01",
+  "note": "KDV hariç. Kendi kargo anlaşmanızı girin."
+ },
+ {
+  "key": "china_inland",
+  "value": 0.4,
+  "unit": "USD/kg",
+  "status": "varsayim",
+  "source": "Ön hesap varsayımı",
+  "valid_from": "2026-01-01"
+ },
+ {
+  "key": "intl_freight",
+  "value": 5.0,
+  "unit": "USD/kg",
+  "status": "varsayim",
+  "source": "Ön hesap varsayımı",
+  "valid_from": "2026-01-01",
+  "note": "Hava/deniz/kara tercihine göre çok değişir; teklif alın."
+ },
+ {
+  "key": "insurance",
+  "value": 0.005,
+  "unit": "oran",
+  "status": "varsayim",
+  "source": "Ön hesap varsayımı",
+  "valid_from": "2026-01-01"
+ },
+ {
+  "key": "broker_fee",
+  "value": 12000,
+  "unit": "TL/sevkiyat",
+  "status": "varsayim",
+  "source": "Ön hesap varsayımı",
+  "valid_from": "2026-01-01",
+  "note": "Gümrük müşavirliği ve sevkiyat başı evrak, KDV hariç."
+ },
+ {
+  "key": "storage",
+  "value": 5,
+  "unit": "TL/adet",
+  "status": "varsayim",
+  "source": "Ön hesap varsayımı",
+  "valid_from": "2026-01-01"
+ },
+ {
+  "key": "packaging",
+  "value": 10,
+  "unit": "TL/adet",
+  "status": "varsayim",
+  "source": "Ön hesap varsayımı",
+  "valid_from": "2026-01-01"
+ },
+ {
+  "key": "ad_rate",
+  "value": 0.1,
+  "unit": "oran (satış fiyatına)",
+  "status": "varsayim",
+  "source": "Ön hesap varsayımı",
+  "valid_from": "2026-01-01"
+ },
+ {
+  "key": "return_rate",
+  "value": 0.06,
+  "unit": "oran",
+  "status": "varsayim",
+  "source": "Ön hesap varsayımı",
+  "valid_from": "2026-01-01"
+ },
+ {
+  "key": "return_value_loss",
+  "value": 0.4,
+  "unit": "oran",
+  "status": "varsayim",
+  "source": "İade ürünün değer kaybı varsayımı",
+  "valid_from": "2026-01-01"
+ },
+ {
+  "key": "damage_rate",
+  "value": 0.02,
+  "unit": "oran",
+  "status": "varsayim",
+  "source": "Ön hesap varsayımı",
+  "valid_from": "2026-01-01"
+ },
+ {
+  "key": "finance_monthly",
+  "value": 0.035,
+  "unit": "aylık oran",
+  "status": "varsayim",
+  "source": "Ön hesap varsayımı",
+  "valid_from": "2026-01-01"
+ },
+ {
+  "key": "finance_months",
+  "value": 2.5,
+  "unit": "ay",
+  "status": "varsayim",
+  "source": "Tedarik ve satış süresi varsayımı",
+  "valid_from": "2026-01-01"
+ },
+ {
+  "key": "fixed_per_unit",
+  "value": 8,
+  "unit": "TL/adet",
+  "status": "varsayim",
+  "source": "Ön hesap varsayımı",
+  "valid_from": "2026-01-01",
+  "note": "Aylık sabit gider / aylık adet."
+ },
+ {
+  "key": "trial_units",
+  "value": 200,
+  "unit": "adet",
+  "status": "varsayim",
+  "source": "Deneme partisi varsayımı",
+  "valid_from": "2026-01-01",
+  "note": "MOQ daha düşükse deneme partisi. Sevkiyat başı sabit giderler adede bölünür; adet birim maliyeti doğrudan etkiler."
+ },
+ {
+  "key": "weight_g",
+  "value": 350,
+  "unit": "gram",
+  "status": "varsayim",
+  "source": "Ağırlık bulunamazsa ön hesap varsayımı",
+  "valid_from": "2026-01-01"
+ },
+ {
+  "key": "sales_per_review",
+  "value": 25,
+  "unit": "satış/yorum",
+  "status": "varsayim",
+  "source": "Yorum başına satış tahmini",
+  "valid_from": "2026-01-01",
+  "note": "Yalnızca tahmin üretir; gerçek satış değildir."
+ },
+ {
+  "key": "scn.iyimser.fx",
+  "value": 0.98,
+  "unit": "çarpan",
+  "status": "varsayim",
+  "source": "Senaryo",
+  "valid_from": "2026-01-01"
+ },
+ {
+  "key": "scn.iyimser.sale_price",
+  "value": 1.05,
+  "unit": "çarpan",
+  "status": "varsayim",
+  "source": "Senaryo",
+  "valid_from": "2026-01-01"
+ },
+ {
+  "key": "scn.iyimser.freight",
+  "value": 0.85,
+  "unit": "çarpan",
+  "status": "varsayim",
+  "source": "Senaryo",
+  "valid_from": "2026-01-01"
+ },
+ {
+  "key": "scn.iyimser.ads",
+  "value": 0.7,
+  "unit": "çarpan",
+  "status": "varsayim",
+  "source": "Senaryo",
+  "valid_from": "2026-01-01"
+ },
+ {
+  "key": "scn.iyimser.returns",
+  "value": 0.7,
+  "unit": "çarpan",
+  "status": "varsayim",
+  "source": "Senaryo",
+  "valid_from": "2026-01-01"
+ },
+ {
+  "key": "scn.kotumser.fx",
+  "value": 1.1,
+  "unit": "çarpan",
+  "status": "varsayim",
+  "source": "Senaryo",
+  "valid_from": "2026-01-01"
+ },
+ {
+  "key": "scn.kotumser.sale_price",
+  "value": 0.88,
+  "unit": "çarpan",
+  "status": "varsayim",
+  "source": "Senaryo",
+  "valid_from": "2026-01-01"
+ },
+ {
+  "key": "scn.kotumser.freight",
+  "value": 1.35,
+  "unit": "çarpan",
+  "status": "varsayim",
+  "source": "Senaryo",
+  "valid_from": "2026-01-01"
+ },
+ {
+  "key": "scn.kotumser.ads",
+  "value": 1.6,
+  "unit": "çarpan",
+  "status": "varsayim",
+  "source": "Senaryo",
+  "valid_from": "2026-01-01"
+ },
+ {
+  "key": "scn.kotumser.returns",
+  "value": 1.8,
+  "unit": "çarpan",
+  "status": "varsayim",
+  "source": "Senaryo",
+  "valid_from": "2026-01-01"
+ }
+]

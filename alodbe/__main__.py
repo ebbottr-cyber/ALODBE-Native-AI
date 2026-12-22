@@ -10,6 +10,7 @@
   python -m alodbe report           Günlük gelişim raporu
   python -m alodbe rules-digest     Güvenlik kuralları özetini yazar
   python -m alodbe migrate          Veritabanı şemasını günceller ve bütünlük/sayım raporu verir (JSON)
+  python -m alodbe commerce <işlem>  status | sources | network-on | network-off | browser-on | browser-off | train | check
   python -m alodbe upgrade-config   Yapılandırmayı yeni sürüm sınırlarına getirir (yalnızca sıkılaştırır)
 """
 from __future__ import annotations
@@ -218,6 +219,43 @@ def cmd_academy(args):
     return 0
 
 
+def cmd_commerce(args):
+    """Commerce Hunter yönetimi. Ağ erişimi yalnızca buradan (yönetici) açılır; kaynak izinleri panelden verilir."""
+    cfg_path = config_module.Path(args.config) if args.config else \
+        config_module.Path(args.root or ".").resolve() / "config" / "alodbe.toml"
+    cfg = config_module.load(args.config, args.root)
+    if args.action.startswith(("network-", "browser-")):
+        current, on = cfg.raw["commerce"], args.action.endswith("-on")
+        network = on if args.action.startswith("network") else current["network"]
+        browser = on if args.action.startswith("browser") else current["browser"]
+        config_module.write_commerce(cfg_path, network, browser)
+        current = config_module.load(args.config, args.root).raw["commerce"]
+        print(json.dumps({"network": current["network"], "browser": current["browser"]}))
+        return 0
+    from .core import Core
+    core = Core(cfg)
+    c = core.commerce
+    try:
+        if args.action == "status":
+            print(json.dumps(c.status(), default=str))
+        elif args.action == "sources":
+            sys.stdout.reconfigure(encoding="utf-8")
+            print(c.source_report())
+        elif args.action == "check":
+            from .commerce.evaluate import self_check
+            result = self_check(c)
+            print(json.dumps(result))
+            return 0 if result["ok"] else 1
+        elif args.action == "train":
+            from .commerce.evaluate import train
+            result = train(c, core.engine if args.with_model else None, cfg.data_dir / "reports")
+            print(json.dumps(result, default=str))
+            return 0 if result["ok"] else 1
+    finally:
+        core.close()
+    return 0
+
+
 def main(argv=None) -> int:
     # Windows'ta yönlendirilmiş çıktı ANSI kod sayfası kullanır; Türkçe karakter yazılamazsa çökme yerine kaçış yazılır.
     for stream in (sys.stdout, sys.stderr):
@@ -255,6 +293,10 @@ def main(argv=None) -> int:
     academy.add_argument("path", nargs="?", default="")
     academy.add_argument("--pack", action="append", default=[])
     academy.set_defaults(func=cmd_academy)
+    commerce = sub.add_parser("commerce", help="Commerce Hunter yönetimi")
+    commerce.add_argument("action", choices=["status", "sources", "network-on", "network-off", "browser-on", "browser-off", "train", "check"])
+    commerce.add_argument("--with-model", action="store_true", help="train: gerçek dil modeliyle uzmanlık sınavı")
+    commerce.set_defaults(func=cmd_commerce)
     args = parser.parse_args(argv)
     try:
         return args.func(args) or 0

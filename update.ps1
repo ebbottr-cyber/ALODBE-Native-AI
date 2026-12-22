@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    ALODBE-Native-AI güncelleme: V1.0.001 / V1.1.0 / V1.1.1 / V1.2.0 / V1.2.1 kurulumunu V1.2.2'ye yükseltir; veriler korunur.
+    ALODBE Personal AI V2 - Commerce Hunter: V1.0.001 - V1.2.2 kurulumunu V2.0.0'a yükseltir; veriler korunur.
 
 .DESCRIPTION
     Kullanım (yönetici PowerShell, paketin açıldığı klasörde):
@@ -12,7 +12,7 @@
       3. Veritabanı sayımı ve bütünlük denetimi (önce)
       4. Yeni uygulama + yeni sanal ortam (eski app/venv .prev olarak saklanır)
       5. Yapılandırma yükseltme (RAM bütçesi en fazla 10 GB; yalnızca sıkılaştırır)
-      6. Veritabanı göçü (şema 1 -> 2 -> 3, yalnızca ekleme) + SQLite bütünlük denetimi + veri kaybı denetimi
+      6. Veritabanı göçü (şema 1 -> 2 -> 3 -> 4, yalnızca ekleme) + SQLite bütünlük denetimi + veri kaybı denetimi
       7. Regresyon ve yeni sürüm testleri (kalıcı hafıza, hatadan öğrenme, görev paylaşımı, göç, RAM sınırı, Akademi V2)
       8. Servis başlatma, sürüm/sağlık/Job Object (10 GB) /3D ofis / Akademi V2 uç noktası denetimi
       Herhangi bir adım başarısız olursa: eski app, venv, veritabanı, yapılandırma ve install.json geri
@@ -22,19 +22,30 @@
     ALODBEBTC/BEALOD/ETRE ve diğer tüm servisler. Hafıza, sohbet, ayar ve veritabanı silinmez.
 .PARAMETER InstallDir
     Kurulum klasörü (varsayılan: install.json bulunan C:\ALODBE-Native-AI).
+.PARAMETER CommerceNetwork
+    Commerce AI araştırması için internet iznini sormadan açar (kaynak izinleri yine panelden verilir).
+.PARAMETER NoCommerceNetwork
+    İnternet iznini kapatır / sormaz.
+.PARAMETER WithBrowser
+    İsteğe bağlı Playwright + Chromium kurar (internet gerekir, yaklaşık 400 MB).
+.PARAMETER WithML
+    İsteğe bağlı deneysel LightGBM + River kurar (internet gerekir).
+.NOTES
+    Kurulum klasörünün içinden yalnızca ayar değiştirmek için de çalıştırılabilir, ör.:
+        C:\ALODBE-Native-AI\update.ps1 -CommerceNetwork
 #>
 [CmdletBinding()]
-param([string]$InstallDir = '')
+param([string]$InstallDir = '', [switch]$CommerceNetwork, [switch]$NoCommerceNetwork, [switch]$WithBrowser, [switch]$WithML)
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version 2.0
 $Package = if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Path }
 . (Join-Path $Package 'scripts\common.ps1')
 
-$Version = '1.2.2'
+$Version = '2.0.0'
 $Port = 8765
 $Stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
-$Supported = @('1.0.001', '1.1.0', '1.1.1', '1.2.0', '1.2.1', '1.2.2')
+$Supported = @('1.0.001', '1.1.0', '1.1.1', '1.2.0', '1.2.1', '1.2.2', '2.0.0')
 
 Write-Host ''
 Write-Host "ALODBE-Native-AI $Version güncellemesi" -ForegroundColor White
@@ -43,6 +54,28 @@ Write-Host "ALODBE-Native-AI $Version güncellemesi" -ForegroundColor White
 Write-Step 'Yönetici yetkisi'
 Assert-Admin
 Write-Ok 'Yönetici'
+
+# Yalnızca ayar değişikliği: kurulum klasöründen çalıştırıldıysa dosya güncellemesi yapılmaz.
+$self = Get-InstallInfo $Package
+if ($self) {
+    if (-not ($CommerceNetwork -or $NoCommerceNetwork -or $WithBrowser -or $WithML)) {
+        Fail 'Güncelleme için update.ps1 yeni paketin açıldığı klasörden çalıştırılmalıdır. Kurulum klasöründe yalnızca -CommerceNetwork, -NoCommerceNetwork, -WithBrowser, -WithML kullanılabilir.'
+    }
+    $Root = $Package.TrimEnd('\')
+    [void](Get-OurTask $Root)
+    $log = Join-Path $Root "data\logs\settings-$Stamp.log"
+    Write-Step 'Ayar değişikliği: servis durduruluyor'
+    Stop-OurTask $Root
+    try {
+        Install-CommerceOptional $Root ([bool]$WithBrowser) ([bool]$WithML) $log
+        if ($CommerceNetwork) { Set-CommerceSwitch $Root 'network-on' $log } elseif ($NoCommerceNetwork) { Set-CommerceSwitch $Root 'network-off' $log }
+    } finally {
+        Start-ScheduledTask -TaskName $script:TaskName
+    }
+    if (-not (Wait-Health $Port 90)) { Fail "Servis 90 saniyede yanıt vermedi. Günlük: $Root\data\logs\alodbe.log" }
+    Write-Ok "Tamam. Commerce internet izni: $(if ((Get-CommerceNetwork $Root) -eq 'on') { 'AÇIK' } else { 'KAPALI' })"
+    exit 0
+}
 
 Write-Step 'Paket bütünlüğü (SHA256SUMS.txt)'
 $sums = Join-Path $Package 'SHA256SUMS.txt'
@@ -80,6 +113,9 @@ New-Item -ItemType Directory -Force -Path $logDir | Out-Null
 $log = Join-Path $logDir "update-$Stamp.log"
 Write-Ok "Kurulum: $Root · sürüm $($info.Version) · Python $pyCheck"
 
+# İzin sorusu baştan sorulur; sonraki adımlar gözetimsiz ilerler.
+$net = if ($CommerceNetwork) { 'on' } elseif ($NoCommerceNetwork) { 'off' } else { Confirm-CommerceNetwork (Get-CommerceNetwork $Root) }
+
 # -- 2. Yedek -------------------------------------------------------------------------------------
 Write-Step 'Otomatik yedek (zip)'
 if (Test-Path -LiteralPath $oldPy) {
@@ -105,7 +141,7 @@ Copy-Item -LiteralPath $configFile -Destination $snap
 Copy-Item -LiteralPath (Join-Path $Root 'install.json') -Destination $snap
 $scriptSnap = Join-Path $snap 'scripts-root'
 New-Item -ItemType Directory -Force -Path (Join-Path $scriptSnap 'scripts') | Out-Null
-foreach ($script in @('start.ps1', 'stop.ps1', 'uninstall.ps1', 'backup.ps1', 'diagnose.ps1', 'update.ps1', 'remote-access.ps1', 'scripts\common.ps1')) {
+foreach ($script in @($script:RootScripts) + 'scripts\common.ps1') {
     $f = Join-Path $Root $script
     if (Test-Path -LiteralPath $f) { Copy-Item -LiteralPath $f -Destination (Join-Path $scriptSnap $script) }
 }
@@ -137,13 +173,12 @@ try {
     if (Test-Path -LiteralPath $venv) { Rename-Item -LiteralPath $venv -NewName (Split-Path $prevVenv -Leaf) }
     $swapped = $true
     New-Item -ItemType Directory -Path $app | Out-Null
-    foreach ($item in @('alodbe', 'tests', 'config', 'tools', 'academy_src', 'README.md', 'CHANGELOG.md', 'SECURITY.md', 'TEST_REPORT.md',
-                        'requirements.txt', 'requirements.lock', 'LICENSE-NOTICES.md')) {
+    foreach ($item in $script:AppItems) {
         $src = Join-Path $Package $item
         if (Test-Path -LiteralPath $src) { Copy-Item -LiteralPath $src -Destination $app -Recurse -Force }
     }
     Get-ChildItem -LiteralPath $app -Recurse -Directory -Filter '__pycache__' | Remove-Item -Recurse -Force
-    foreach ($script in @('start.ps1', 'stop.ps1', 'uninstall.ps1', 'backup.ps1', 'diagnose.ps1', 'update.ps1', 'remote-access.ps1')) {
+    foreach ($script in $script:RootScripts) {
         Copy-Item -LiteralPath (Join-Path $Package $script) -Destination $Root -Force
     }
     Copy-Item -LiteralPath (Join-Path $Package 'scripts\common.ps1') -Destination (Join-Path $Root 'scripts') -Force
@@ -173,7 +208,7 @@ try {
     try { $migOut = & $py -m alodbe --root $Root migrate 2>&1 | ForEach-Object { "$_" } } finally { Pop-Location }
     $migCode = $LASTEXITCODE
     $mig = ($migOut | Select-Object -Last 1) | ConvertFrom-Json
-    if ($migCode -ne 0 -or $mig.integrity -ne 'ok' -or $mig.schema -ne 3) { Fail "Göç başarısız: $($migOut -join ' ')" }
+    if ($migCode -ne 0 -or $mig.integrity -ne 'ok' -or $mig.schema -ne 4) { Fail "Göç başarısız: $($migOut -join ' ')" }
     Write-Ok "Şema $($mig.schema) (önceki: $(if ($mig.migrated_from) { $mig.migrated_from } else { 'zaten güncel' })) · SQLite bütünlük: ok"
     if ($hasDb) {
         $afterOut = & $Python -I $dbCheck $db --compare $before
@@ -183,11 +218,20 @@ try {
     }
 
     # -- 7. Testler ----------------------------------------------------------------------------------
-    Write-Step 'Regresyon, V1.1 ve Akademi V2 testleri (kalıcı hafıza, hatadan öğrenme, görev paylaşımı, göç, RAM sınırı, onay merkezi, sınav)'
+    Write-Step 'Regresyon, V1.1, Akademi V2 ve Commerce Hunter testleri (kalıcı hafıza, hatadan öğrenme, görev paylaşımı, göç, RAM sınırı, onay merkezi, sınav)'
     $testLog = Join-Path $logDir "update-tests-$Stamp.log"
     Invoke-Native $py @('-m', 'unittest', 'discover', '-s', 'tests', '-t', '.', '-v') -LogFile $testLog -WorkingDirectory $app
     $summary = Get-Content -LiteralPath $testLog -Tail 6 | Where-Object { $_ -match '^(Ran|OK|FAILED)' }
     Write-Ok ("Testler geçti: " + ($summary -join ' · ') + " (ayrıntı: $testLog)")
+
+    # -- 7b. Commerce Hunter ---------------------------------------------------------------------------
+    Write-Step 'Commerce Hunter denetimi'
+    Invoke-Native $py @('-m', 'alodbe', '--root', $Root, 'commerce', 'check') -LogFile $log -WorkingDirectory $app
+    $hadBrowser = Test-Path -LiteralPath (Join-Path $prevVenv 'Lib\site-packages\playwright')
+    $hadML = Test-Path -LiteralPath (Join-Path $prevVenv 'Lib\site-packages\lightgbm')
+    Install-CommerceOptional $Root ([bool]$WithBrowser -or $hadBrowser) ([bool]$WithML -or $hadML) $log
+    if ($net -ne 'keep') { Set-CommerceSwitch $Root "network-$net" $log }
+    Write-Ok "Commerce internet izni: $(if ((Get-CommerceNetwork $Root) -eq 'on') { 'AÇIK' } else { 'KAPALI' })"
 
     # -- 8. Kayıt ve başlatma -------------------------------------------------------------------------
     Write-Step 'Kurulum kaydı'
@@ -222,6 +266,8 @@ try {
     if ($page.StatusCode -ne 200) { Fail '3D ofis betiği sunulamadı.' }
     $academy = Invoke-RestMethod -UseBasicParsing -TimeoutSec 10 -Uri "http://127.0.0.1:$Port/api/academy/v2/status"
     if ([double]$academy.threshold -ne 0.85) { Fail 'Akademi V2 durum uç noktası beklenen yanıtı vermedi.' }
+    $commerce = Invoke-RestMethod -UseBasicParsing -TimeoutSec 10 -Uri "http://127.0.0.1:$Port/api/commerce/status"
+    if ([int]$commerce.sources -lt 1 -or -not $commerce.queue.worker_alive) { Fail 'Commerce AI durum uç noktası beklenen yanıtı vermedi.' }
     Write-Ok ("Çalışıyor: sürüm $($health.version) · hafıza ok · Job Object {0:N0} GB · 10 karakter · model $($health.model.state)" -f ($limit / 1GB))
 } catch {
     $err = $_.Exception.Message
@@ -253,7 +299,7 @@ try {
             if (Test-Path -LiteralPath $saved) { Copy-Item -LiteralPath $saved -Destination (Join-Path $Root $script) -Force }
         }
         # Önceki sürümde olmayan yeni betikler kaldırılır; olanlar eski hâline döner.
-        foreach ($script in @('update.ps1', 'remote-access.ps1')) {
+        foreach ($script in @('update.ps1', 'remote-access.ps1', 'healthcheck.ps1', 'train.ps1', 'rollback.ps1')) {
             $saved = Join-Path $scriptSnap $script
             $current = Join-Path $Root $script
             if (Test-Path -LiteralPath $saved) {
@@ -274,13 +320,15 @@ try {
     exit 1
 }
 
-# Başarılı güncellemede yalnızca bu kurulumun eski kopyaları temizlenir (son app.prev geri dönüş için saklanır).
+# Başarılı güncellemede yalnızca bu kurulumun eski kopyaları temizlenir (son app.prev ve venv.prev rollback.ps1 için saklanır).
 Get-ChildItem -LiteralPath $Root -Directory -Filter 'app.prev-*' | Sort-Object Name -Descending | Select-Object -Skip 1 | Remove-Item -Recurse -Force
-Get-ChildItem -LiteralPath $Root -Directory -Filter 'venv.prev-*' | Remove-Item -Recurse -Force
+Get-ChildItem -LiteralPath $Root -Directory -Filter 'venv.prev-*' | Sort-Object Name -Descending | Select-Object -Skip 1 | Remove-Item -Recurse -Force
 
 Write-Host ''
 Write-Host 'GÜNCELLEME TAMAMLANDI' -ForegroundColor Green
 Write-Host "  Panel (3D ofis): http://127.0.0.1:$Port  (yalnızca bu sunucudan; uzaktan erişim için RDP)"
+Write-Host '  Commerce AI: önce panelde Commerce AI > Kaynaklar bölümünden kullanmak istediklerinizi onaylayın.'
+Write-Host "  Geri dönüş: $Root\rollback.ps1 (hafıza silinmez)"
 Write-Host "  Güncelleme öncesi kopya: $snap"
 Write-Host "  Günlük: $log"
 Write-Host ''

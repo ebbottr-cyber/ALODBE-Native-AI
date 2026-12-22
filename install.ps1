@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    ALODBE-Native-AI V1.2.2 kurulumu (Windows Server 2022, Python 3.12, yalnızca CPU).
+    ALODBE Personal AI V2 - Commerce Hunter (ALODBE-Native-AI V2.0.0) kurulumu (Windows Server 2022, Python 3.12, yalnızca CPU).
 
 .DESCRIPTION
     Tek komutla kurulum:
@@ -32,6 +32,14 @@
     llama.cpp kurulmaz (panel ve hafıza çalışır, sohbet modeli çalışmaz).
 .PARAMETER ForceLlamaCpp
     Güncellemede mevcut llama.cpp yerine yeniden indirir.
+.PARAMETER CommerceNetwork
+    Commerce AI araştırması için internet iznini sormadan açar (kaynak izinleri yine panelden verilir).
+.PARAMETER NoCommerceNetwork
+    İnternet iznini kapatır / sormaz.
+.PARAMETER WithBrowser
+    İsteğe bağlı Playwright + Chromium kurar (internet gerekir, yaklaşık 400 MB).
+.PARAMETER WithML
+    İsteğe bağlı deneysel LightGBM + River kurar (internet gerekir).
 #>
 [CmdletBinding()]
 param(
@@ -40,14 +48,18 @@ param(
     [string]$LlamaCppZip = '',
     [string]$LlamaCppSha256 = '',
     [switch]$SkipLlamaCpp,
-    [switch]$ForceLlamaCpp
+    [switch]$ForceLlamaCpp,
+    [switch]$CommerceNetwork,
+    [switch]$NoCommerceNetwork,
+    [switch]$WithBrowser,
+    [switch]$WithML
 )
 
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version 2.0
 . (Join-Path $PSScriptRoot 'scripts\common.ps1')
 
-$Version = '1.2.2'
+$Version = '2.0.0'
 $Port = 8765
 $LlamaTag = 'b13527'
 $Package = $PSScriptRoot
@@ -64,6 +76,14 @@ Write-Host ''
 Write-Step 'Yönetici yetkisi denetleniyor'
 Assert-Admin
 Write-Ok 'Yönetici'
+
+# Eski sürüm kuruluysa güncelleme betiği kullanılır: veritabanı kopyası, veri kaybı denetimi ve otomatik geri dönüş oradadır.
+$installed = Get-InstallInfo $Root
+if ($installed -and ([string]$installed.Version -ne $Version -or -not ($ForceLlamaCpp -or $LlamaCppZip))) {
+    Write-Ok "Mevcut kurulum bulundu (sürüm $($installed.Version)); update.ps1 ile güncelleniyor, veriler korunacak"
+    & (Join-Path $Package 'update.ps1') -InstallDir $Root -CommerceNetwork:$CommerceNetwork -NoCommerceNetwork:$NoCommerceNetwork -WithBrowser:$WithBrowser -WithML:$WithML
+    exit $LASTEXITCODE
+}
 
 Write-Step 'Paket bütünlüğü (SHA256SUMS.txt) denetleniyor'
 $sums = Join-Path $Package 'SHA256SUMS.txt'
@@ -124,6 +144,9 @@ if ($listener) {
 }
 Write-Ok "Port $Port boş"
 
+# İzin sorusu baştan sorulur; sonraki adımlar gözetimsiz ilerler.
+$net = if ($CommerceNetwork) { 'on' } elseif ($NoCommerceNetwork) { 'off' } else { Confirm-CommerceNetwork (Get-CommerceNetwork $Root) }
+
 $logDir = Join-Path $Root 'data\logs'
 New-Item -ItemType Directory -Force -Path $logDir, (Join-Path $Root 'models'), (Join-Path $Root 'config'), (Join-Path $Root 'runtime') | Out-Null
 $installLog = Join-Path $logDir "install-$Stamp.log"
@@ -144,13 +167,12 @@ try {
         Rename-Item -LiteralPath $venv -NewName (Split-Path $prevVenv -Leaf)
     }
     New-Item -ItemType Directory -Path $app | Out-Null
-    foreach ($item in @('alodbe', 'tests', 'config', 'tools', 'academy_src', 'README.md', 'CHANGELOG.md', 'SECURITY.md', 'TEST_REPORT.md',
-                        'requirements.txt', 'requirements.lock', 'LICENSE-NOTICES.md')) {
+    foreach ($item in $script:AppItems) {
         $src = Join-Path $Package $item
         if (Test-Path -LiteralPath $src) { Copy-Item -LiteralPath $src -Destination $app -Recurse -Force }
     }
     Get-ChildItem -LiteralPath $app -Recurse -Directory -Filter '__pycache__' | Remove-Item -Recurse -Force
-    foreach ($script in @('start.ps1', 'stop.ps1', 'uninstall.ps1', 'backup.ps1', 'diagnose.ps1', 'update.ps1', 'remote-access.ps1')) {
+    foreach ($script in $script:RootScripts) {
         Copy-Item -LiteralPath (Join-Path $Package $script) -Destination $Root -Force
     }
     New-Item -ItemType Directory -Force -Path (Join-Path $Root 'scripts') | Out-Null
@@ -258,6 +280,13 @@ try {
     Invoke-Native $py @('-m', 'unittest', 'discover', '-s', 'tests', '-t', '.', '-v') -LogFile $testLog -WorkingDirectory $app
     Write-Ok "Testler geçti (ayrıntı: $testLog)"
 
+    # -- 5b. Commerce Hunter -------------------------------------------------------------------
+    Write-Step 'Commerce Hunter denetimi'
+    Invoke-Native $py @('-m', 'alodbe', '--root', $Root, 'commerce', 'check') -LogFile $installLog -WorkingDirectory $app
+    Install-CommerceOptional $Root ([bool]$WithBrowser) ([bool]$WithML) $installLog
+    if ($net -ne 'keep') { Set-CommerceSwitch $Root "network-$net" $installLog }
+    Write-Ok "Commerce internet izni: $(if ((Get-CommerceNetwork $Root) -eq 'on') { 'AÇIK' } else { 'KAPALI' })"
+
     # -- 6. Kayıt, izinler, görev --------------------------------------------------------------
     Write-Step 'Kurulum kaydı ve izinler'
     Push-Location $app
@@ -342,7 +371,8 @@ Write-Host ''
 Write-Host 'KURULUM TAMAMLANDI' -ForegroundColor Green
 Write-Host "  Panel      : http://127.0.0.1:$Port  (yalnızca bu sunucudan; uzaktan erişim için RDP kullanın)"
 Write-Host "  Klasör     : $Root"
-Write-Host "  Yönetim    : $Root\start.ps1 | stop.ps1 | backup.ps1 | diagnose.ps1 | update.ps1 | uninstall.ps1"
+Write-Host "  Yönetim    : $Root\start.ps1 | stop.ps1 | backup.ps1 | healthcheck.ps1 | train.ps1 | diagnose.ps1 | update.ps1 | rollback.ps1 | uninstall.ps1"
+Write-Host '  Commerce AI: panelde "Commerce AI" sekmesi. Önce Kaynaklar bölümünden kullanmak istediklerinizi onaylayın.'
 Write-Host '  Ana sayfa  : 3D AI Ofis (10 karakter). Model yoksa Modeller ekranından lisans onayıyla indirin (ör. Qwen3 4B).'
 Write-Host ''
 exit 0
