@@ -224,15 +224,6 @@ try {
     $summary = Get-Content -LiteralPath $testLog -Tail 6 | Where-Object { $_ -match '^(Ran|OK|FAILED)' }
     Write-Ok ("Testler geçti: " + ($summary -join ' · ') + " (ayrıntı: $testLog)")
 
-    # -- 7b. Commerce Hunter ---------------------------------------------------------------------------
-    Write-Step 'Commerce Hunter denetimi'
-    Invoke-Native $py @('-m', 'alodbe', '--root', $Root, 'commerce', 'check') -LogFile $log -WorkingDirectory $app
-    $hadBrowser = Test-Path -LiteralPath (Join-Path $prevVenv 'Lib\site-packages\playwright')
-    $hadML = Test-Path -LiteralPath (Join-Path $prevVenv 'Lib\site-packages\lightgbm')
-    Install-CommerceOptional $Root ([bool]$WithBrowser -or $hadBrowser) ([bool]$WithML -or $hadML) $log
-    if ($net -ne 'keep') { Set-CommerceSwitch $Root "network-$net" $log }
-    Write-Ok "Commerce internet izni: $(if ((Get-CommerceNetwork $Root) -eq 'on') { 'AÇIK' } else { 'KAPALI' })"
-
     # -- 8. Kayıt ve başlatma -------------------------------------------------------------------------
     Write-Step 'Kurulum kaydı'
     Push-Location $app
@@ -245,6 +236,16 @@ try {
     $new.UpdatedAt = (Get-Date).ToString('s')
     $new.RulesSha256 = $rulesDigest
     Write-Utf8NoBom (Join-Path $Root 'install.json') ($new | ConvertTo-Json -Depth 4)
+
+    # -- 7b. Commerce Hunter ---------------------------------------------------------------------------
+    Write-Step 'Commerce Hunter denetimi'  # install.json yazıldıktan sonra: güvenlik kuralları özeti doğrulanır
+    Invoke-Native $py @('-m', 'alodbe', '--root', $Root, 'commerce', 'check') -LogFile $log -WorkingDirectory $app
+    $hadBrowser = Test-Path -LiteralPath (Join-Path $prevVenv 'Lib\site-packages\playwright')
+    $hadML = Test-Path -LiteralPath (Join-Path $prevVenv 'Lib\site-packages\lightgbm')
+    Install-CommerceOptional $Root ([bool]$WithBrowser -or $hadBrowser) ([bool]$WithML -or $hadML) $log
+    if ($net -ne 'keep') { Set-CommerceSwitch $Root "network-$net" $log }
+    Write-Ok "Commerce internet izni: $(if ((Get-CommerceNetwork $Root) -eq 'on') { 'AÇIK' } else { 'KAPALI' })"
+
     # Yeni dosyalar kök klasörün izinlerini devralır (LocalService yalnızca okur).
     Invoke-Native 'icacls.exe' @($app, '/reset', '/T', '/C', '/Q') -LogFile $log
     Invoke-Native 'icacls.exe' @($venv, '/reset', '/T', '/C', '/Q') -LogFile $log
@@ -323,6 +324,7 @@ try {
 # Başarılı güncellemede yalnızca bu kurulumun eski kopyaları temizlenir (son app.prev ve venv.prev rollback.ps1 için saklanır).
 Get-ChildItem -LiteralPath $Root -Directory -Filter 'app.prev-*' | Sort-Object Name -Descending | Select-Object -Skip 1 | Remove-Item -Recurse -Force
 Get-ChildItem -LiteralPath $Root -Directory -Filter 'venv.prev-*' | Sort-Object Name -Descending | Select-Object -Skip 1 | Remove-Item -Recurse -Force
+Get-ChildItem -LiteralPath $Root -Directory | Where-Object { $_.Name -match '^(app|venv)\.rolledback-\d{8}-\d{6}$' } | Remove-Item -Recurse -Force
 
 Write-Host ''
 Write-Host 'GÜNCELLEME TAMAMLANDI' -ForegroundColor Green

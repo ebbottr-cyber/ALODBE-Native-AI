@@ -1,3 +1,72 @@
+# Test raporu — ALODBE Personal AI V2 Commerce Hunter (V2.0.0)
+
+Tarih: 2026-12-22. **PASS** yalnızca gerçekten çalıştırılıp geçen testtir. Çalıştırılamayanlar **NOT_RUN** olarak işaretlidir.
+
+Ortam: Linux x86_64 (**Windows değil**), Python 3.12.3, Chromium (Playwright), pwsh 7.4.6. Dil modeli yok; sohbet testleri betikli sahte motorla yapıldı.
+
+## Özet
+
+| Test grubu | Sonuç |
+|---|---|
+| Birim ve entegrasyon (`unittest`) | 209 test: **206 PASS, 0 FAIL, 3 NOT_RUN** (gerçek llama-server/GGUF gerektiren iki test, Windows Job Object) |
+| Commerce AI paneli, masaüstü ve iPhone 13 boyutu | **52/52 PASS** |
+| 3D ofis paneli (regresyon) | **33/33 PASS** |
+| Akademi V2 paneli (regresyon) | **15/15 PASS** |
+| Kurulum betikleri, taklit Windows komutlarıyla | **PASS** (aşağıda) |
+| Gerçek Windows Server 2022 kurulumu | **NOT_RUN** |
+| Canlı pazaryeri, TCMB, Google Trends, AliExpress API | **NOT_RUN** ([erişim raporu](docs/VERI-KAYNAGI-ERISIM-RAPORU.md)) |
+| Gerçek 8B modelle sohbet ve e-ticaret sınavı | **NOT_RUN** (VPS'te: `TRAIN.ps1 -WithModel`) |
+
+## İstenen 18 test
+
+| Test | Sonuç | Nasıl sınandı |
+|---|---|---|
+| Mevcut sohbet | PASS | Eski sohbet testleri; ticari olmayan mesaj modele gidiyor. Gerçek modelle NOT_RUN |
+| Araç kullanımı | PASS | 12 doğal dil komutu aracı çalıştırıp sonucu kaydediyor; 43 cümlelik senaryo 43/43 (18'i ticari komut, 25'i komut sayılmaması gereken cümle) |
+| İnternet erişimi | PASS (yerel sunucu) / canlı NOT_RUN | İzin yokken istek çıkmıyor; HTTP istemcisi yerel sunucuyla çalışıyor |
+| Veri kaynakları erişimi | Canlı NOT_RUN | robots.txt, CAPTCHA, giriş, 403, 429 ve yönlendirme davranışı yerel sunucuyla PASS |
+| Ürün eşleştirme | PASS | Anahtar kelime ve görsel benzerliği, test verisiyle |
+| Kârlılık | PASS | Elle hesaplanmış değerler, başabaş fiyatı, üç senaryo |
+| Vergi | PASS | Vergi matrahı, KDV ayrımı, tarihli ve GTİP'e özel oran. Oranların güncelliği doğrulanmadı |
+| Hafıza | PASS | Göçte ve geri dönüşte kayıt korunuyor |
+| Öğrenme | PASS | Taslak, sınama, onay, geri çekme. LightGBM/River yalnızca **simüle** veriyle |
+| Görev kuyruğu | PASS | Duraklat, sürdür, iptal, yeniden dene, yinelenen görev |
+| Otomatik araştırma | PASS | Saatlik/günlük program ve yerel sunucuyla uçtan uca keşif |
+| RAM/CPU kullanımı | PASS (sınır mantığı) | %85 RAM ve CPU sınırında yeni görev başlamıyor. VPS'te gerçek tüketim NOT_RUN |
+| Panel | PASS | 18 bölüm, Excel dışa aktarma, konsol hatası yok |
+| Mobil | PASS | iPhone 13 boyutunda taşma yok. Gerçek telefonda NOT_RUN |
+| Yeniden başlatma | PASS | Yarım görev kuyruğa dönüyor, veri korunuyor |
+| Hata kurtarma | PASS | Kontrollü yeniden deneme; bozuk güncellemede otomatik geri dönüş |
+| Prompt injection | PASS | Sayfa metnindeki talimat puanı, izinleri veya kuralları değiştirmiyor |
+| Gerçek satın alma engeli | PASS | Eylemler DENY; araç ve uç nokta yok; sepet/ödeme/giriş/mesaj adresleri kapalı |
+
+## Kurulum zinciri
+
+pwsh üzerinde, gerçek V1.2.2 paketi kurularak çalıştırıldı. Zamanlanmış görev, icacls, port, Job Object yanıtı ve yönetici denetimi **taklittir**;
+Linux tekerlekleri kullanıldı. Uygulama, testler, veritabanı göçü ve HTTP servisi gerçektir.
+
+| Adım | Sonuç |
+|---|---|
+| V1.2.2 kurulumu ve hafıza kaydı ekleme | PASS |
+| Bilerek bozulan güncelleme: otomatik V1.2.2'ye dönüş, kayıt yerinde | PASS |
+| INSTALL.ps1 ile 1.2.2 → 2.0.0, şema 3 → 4, kayıt yerinde | PASS |
+| HEALTHCHECK, TRAIN -WithModel (model yok, dürüstçe bildirildi), ağ iznini kapatma, STOP, START, BACKUP | PASS |
+| ROLLBACK.ps1: 2.0.0 → 1.2.2, hafıza ve ürün kaydı yerinde | PASS |
+| Yeniden 2.0.0'a yükseltme, ürün kaydı yerinde | PASS |
+| Sıfırdan 2.0.0 kurulumu | PASS |
+| `-WithBrowser`, `-WithML` seçeneklerinin indirmesi; llama.cpp indirmesi | NOT_RUN |
+
+Bu zincir gerçek bir hatayı ortaya çıkardı ve düzeltildi: Commerce denetimi yeni güvenlik özeti yazılmadan çalıştığı için her güncelleme geri alınıyordu.
+
+## Bilgi bankası sınavı
+
+16 soruda doğru belgeyi bulma: 16/16. İlk ölçüm 15/16 idi; bulunamayan "replika ürün" sorusu için belge genişletildi. Bu nedenle sonuç
+bağımsız bir başarı ölçümü değildir. Yerel modelin bu sorulara verdiği cevaplar ölçülmedi (NOT_RUN).
+
+---
+
+## Arşiv · Aşağıdaki sonuçlar önceki sürümlere aittir
+
 # Native AI 1.2.2 — Hız ve Eğitim doğrulaması
 
 - Linux x86_64 ve Python 3.12 ile `python -m unittest discover -s tests -t . -v` çalıştırıldı.

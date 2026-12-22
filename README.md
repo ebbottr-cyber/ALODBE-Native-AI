@@ -1,4 +1,4 @@
-# ALODBE Native AI — V1.2.2
+# ALODBE Personal AI V2 — Commerce Hunter (V2.0.0)
 
 ALODBE, Windows Server üzerinde **tamamen yerel** çalışan, Türkçe konuşan bir yapay zekâ ofisidir.
 Dil modeli doğrudan **llama.cpp** (`llama-server`) ile GGUF dosyasından ve yalnızca CPU üzerinde çalışır.
@@ -10,6 +10,43 @@ On karakterin hepsi tek bir ortak modeli sırayla kullanır.
 
 > Bu sürümde **olanlar** ve **henüz olmayanlar** ayrı ayrı yazılmıştır. Panel, uygulanmamış özellikleri
 > "planned" olarak gösterir; çalışıyormuş gibi göstermez.
+
+## 2.0.0 · Commerce Hunter
+
+Mevcut asistana Çin'den tedarik ve Türkiye'de satış için ürün araştırması eklenir. Model, hafıza, sohbet, ofis ve Akademi aynen korunur.
+
+### VPS'te kurulum veya güncelleme
+
+1. ZIP dosyasını `C:\ALODBE-Native-AI` **dışında** bir klasöre çıkarın, ör. `C:\Kurulum`.
+2. PowerShell'i **yönetici olarak** açın ve çalıştırın:
+
+```powershell
+cd C:\Kurulum\ALODBE-V2.0.0
+powershell -NoProfile -ExecutionPolicy Bypass -File .\INSTALL.ps1
+```
+
+Eski sürüm (1.0.001–1.2.2) bulunursa önce yedek alınır, sonra güncellenir. Testler, veri kaybı veya sağlık denetimi başarısız olursa eski
+sürüm otomatik geri yüklenir. Kurulu 8B modeliniz ve llama.cpp değiştirilmez.
+
+| Seçenek | Etkisi |
+|---|---|
+| `-CommerceNetwork` / `-NoCommerceNetwork` | Pazaryeri araştırması için internet iznini sormadan açar / kapatır |
+| `-WithBrowser` | Playwright + Chromium kurar (internet gerekir) |
+| `-WithML` | Deneysel LightGBM + River kurar (internet gerekir) |
+
+| Betik | İş |
+|---|---|
+| `UPDATE.ps1` | Paketten güncelleme; kurulum klasöründen yalnızca yukarıdaki ayarları değiştirme |
+| `START.ps1`, `STOP.ps1` | Servisi başlatma, durdurma |
+| `HEALTHCHECK.ps1` | Salt okunur sağlık denetimi (sorun varsa çıkış kodu 1) |
+| `TRAIN.ps1 [-WithModel]` | Bilgi bankası ve kural değerlendirmesi; istenirse yerel modelin e-ticaret sınavı |
+| `BACKUP.ps1` | Elle yedek |
+| `ROLLBACK.ps1` | Önceki sürüme dönüş; hafıza silinmez |
+
+Kullanım, veri türleri ve **bilinen sınırlar**: [docs/COMMERCE-HUNTER.md](docs/COMMERCE-HUNTER.md).
+Kaynak erişim durumu: [docs/VERI-KAYNAGI-ERISIM-RAPORU.md](docs/VERI-KAYNAGI-ERISIM-RAPORU.md). Testler: [TEST_REPORT.md](TEST_REPORT.md).
+
+Satın alma, sipariş, ödeme ve tedarikçiye mesaj gönderme **yoktur**. ALODBEBTC, BEALOD, ETRE ve 3000 portuna dokunulmaz.
 
 ## 1.2.2 · Hız ve Eğitim
 
@@ -129,7 +166,7 @@ Güvenlik ekranında, bağlantının yerel mi yoksa uzaktan mı olduğu görün�
 
 ## Yalnızca uygulamayı güncelleme
 
-1. Akademi arşivinin içindeki `app\ALODBE-Native-AI-V1.2.2` klasörünü kullanın.
+1. V2.0.0 ZIP dosyasını kullanın.
 2. Bu klasörü **`C:\ALODBE-Native-AI` dışında** bir klasöre çıkarın.
 3. Yönetici PowerShell'de paket klasöründen şunu çalıştırın:
 
@@ -144,7 +181,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\update.ps1
 3. Güncellemeden önce SQLite bütünlüğünü denetler ve tablo kayıtlarını sayar.
 4. Yeni uygulamayı ve yeni venv'i kurar (çevrimdışı, hash doğrulamalı).
 5. Yapılandırmayı yükseltir: `ram_budget_gb` en fazla 10 olur. Bu adım ayarları yalnızca sıkılaştırır.
-6. Gerekirse eski veritabanını şema 3'e taşır (yalnızca ekleme yapar). Ardından bütünlüğü ve **veri kaybını** denetler: hiçbir tablonun kayıt sayısı azalmamalıdır.
+6. Gerekirse eski veritabanını şema 4'e taşır (yalnızca ekleme yapar). Ardından bütünlüğü ve **veri kaybını** denetler: hiçbir tablonun kayıt sayısı azalmamalıdır.
 7. Regresyon testlerini ve V1.1 testlerini çalıştırır. Testler kalıcı hafızayı, hatadan öğrenmeyi, görev paylaşımını, göçü ve Windows'ta RAM sınırını kapsar.
 8. Servisi başlatır ve dört denetim yapar:
    - sürüm;
@@ -166,8 +203,8 @@ Tek komutla güncelleme için GitHub Release sayfasındaki komutu kullanın.
 ## Yeni kurulum
 
 ```powershell
-cd C:\Kurulum\ALODBE-Native-AI-V1.2.2
-powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
+cd C:\Kurulum\ALODBE-V2.0.0
+powershell -NoProfile -ExecutionPolicy Bypass -File .\INSTALL.ps1
 ```
 
 `install.ps1` V1.0.001 ile aynı adımları izler:
@@ -181,7 +218,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\install.ps1
 7. LocalService görevi.
 8. Sağlık denetimi.
 
-Mevcut bir kurulumun üzerine çalıştırılırsa yapılandırmayı da yükseltir. Güncelleme için yine de `update.ps1` önerilir.
+Mevcut bir kurulum bulunursa `update.ps1` çalıştırılır.
 
 ## 3D AI Ofis
 
@@ -476,6 +513,7 @@ venv/bin/python -m unittest discover -s tests -t .
 # 3D ofis tarayıcı testi (Node + Playwright):
 venv/bin/python -m tests.e2e.serve_fake 8799 &
 node tests/e2e/office_e2e.js http://127.0.0.1:8799 ./ekran-goruntuleri
+node tests/e2e/commerce_e2e.js http://127.0.0.1:8799 ./ekran-goruntuleri
 ```
 
 Three.js r187 (MIT) `alodbe/web/static/vendor` klasöründe pakete dahildir; panel internet bağlantısı olmadan çalışır.

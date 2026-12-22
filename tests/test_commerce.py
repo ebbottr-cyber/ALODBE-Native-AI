@@ -1,15 +1,17 @@
 """Commerce Hunter testleri. Pazaryeri yanıtları yerel HTTP sunucusundan gelir; gerçek siteye istek YAPILMAZ."""
 import datetime as dt
 import http.server
+import importlib.util
 import io
 import json
+import os
 import threading
 import time
 import unittest
 import urllib.request
 from unittest import mock
 
-from alodbe.commerce import intents, parsers, profit, risk, scoring
+from alodbe.commerce import intents, learning, parsers, profit, risk, scoring
 from alodbe.commerce.evaluate import scenario_test, self_check, train
 from alodbe.commerce.fetcher import FetchBlocked, Robots, _NoRedirect
 from alodbe.commerce.hunters import aliexpress_sign, parse_aliexpress
@@ -616,6 +618,43 @@ class ApiTest(CommerceCase):
         self.assertEqual(call("/images/..%2f..%2falodbe.db")[0] in (404, 422), True)
         for path in ("/status", "/meta", "/sources", "/products", "/suppliers", "/market", "/trends", "/params", "/tasks", "/reports", "/learning", f"/compare?ids={pid}", "/calc/capital?budget=1000", "/knowledge?q=gtip"):
             self.assertEqual(call(path)[0], 200, path)
+
+
+def installed(name):
+    return importlib.util.find_spec(name) is not None
+
+
+class OptionalTest(CommerceCase):
+    """İsteğe bağlı bileşenler; kurulu değilse atlanır (NOT_RUN)."""
+
+    @unittest.skipUnless(installed("playwright") and os.environ.get("ALODBE_TEST_CHROMIUM"), "Playwright/ALODBE_TEST_CHROMIUM yok (NOT_RUN)")
+    def test_browser_renders_and_blocks(self):
+        from alodbe.commerce.browser import Browser
+        web = LocalWeb(self)
+        web.routes[("x", "/sayfa")] = (200, {"Content-Type": "text/html"}, b"<title>a</title><script>document.title='JS '+(1+1);fetch('/x/gonder',{method:'POST'});fetch('/x/yasak')</script><img src='/x/resim.png'>")
+        base = f"http://127.0.0.1:{web.server.server_port}/x"
+        browser = Browser(True, self.tmp, None, os.environ["ALODBE_TEST_CHROMIUM"])
+        page = browser.render(base + "/sayfa", lambda url: url == base + "/sayfa", ["127.0.0.1"])
+        self.assertIn("JS 2", page["html"])
+        self.assertEqual(web.seen, [("x", "/sayfa")])  # POST, resim ve izinsiz adres hiç gönderilmedi
+        web.routes[("x", "/kac")] = (302, {"Location": f"http://localhost:{web.server.server_port}/x/ic-ag"}, b"")
+        with self.assertRaises(FetchBlocked):
+            browser.render(base + "/kac", lambda url: True, ["127.0.0.1"])
+        self.assertNotIn(("x", "/ic-ag"), web.seen)  # yönlendirmeyle izinsiz ana makineye gidilemez
+
+    @unittest.skipUnless(installed("lightgbm") and installed("river"), "LightGBM/River kurulu değil (NOT_RUN)")
+    def test_experiment_with_simulated_sales(self):
+        """SİMÜLE veri: yalnızca deney hattının çalıştığını gösterir, gerçek başarı ölçümü değildir."""
+        import random
+        rng, rows = random.Random(3), []
+        for _ in range(learning.MIN_MODEL_SALES + 60):
+            f = {k: rng.random() for k in learning.FEATURES}
+            rows.append({"features": f, "actual": f[learning.FEATURES[0]] + rng.gauss(0, .05), "predicted_score": rng.random() * 100})
+        with mock.patch.object(self.c.learning, "results", return_value=rows):
+            r = self.c.learning.experiment()
+        self.assertEqual((r["status"], r["applied"]), ("deneysel", False))
+        self.assertGreater(r["models"]["lightgbm"]["siralama"], .7)
+        self.assertGreater(r["models"]["river"]["siralama"], .7)
 
 
 if __name__ == "__main__":

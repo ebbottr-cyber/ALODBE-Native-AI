@@ -8,6 +8,10 @@
 | Uvicorn | BSD-3-Clause | wheelhouse |
 | Pydantic / pydantic-core | MIT | wheelhouse |
 | psutil | BSD-3-Clause | wheelhouse |
+| openpyxl, et_xmlfile | MIT | wheelhouse |
+| Pillow | MIT-CMU (HPND) | wheelhouse |
+| Playwright, Chromium | Apache-2.0, BSD-3-Clause ve diğerleri | İsteğe bağlı (`-WithBrowser`); pakete dahil değildir |
+| LightGBM, River, NumPy, SciPy | MIT, BSD-3-Clause | İsteğe bağlı (`-WithML`); pakete dahil değildir |
 | anyio, idna, h11, click, typing-extensions, typing-inspection, annotated-types, annotated-doc, opentelemetry-api | MIT / BSD / Apache-2.0 / PSF | wheelhouse (lisans metinleri her tekerleğin içindedir) |
 
 Model dosyaları pakete dahil değildir. Her modelin lisansı indirme öncesinde gösterilir ve

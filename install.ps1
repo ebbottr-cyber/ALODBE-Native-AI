@@ -280,13 +280,6 @@ try {
     Invoke-Native $py @('-m', 'unittest', 'discover', '-s', 'tests', '-t', '.', '-v') -LogFile $testLog -WorkingDirectory $app
     Write-Ok "Testler geçti (ayrıntı: $testLog)"
 
-    # -- 5b. Commerce Hunter -------------------------------------------------------------------
-    Write-Step 'Commerce Hunter denetimi'
-    Invoke-Native $py @('-m', 'alodbe', '--root', $Root, 'commerce', 'check') -LogFile $installLog -WorkingDirectory $app
-    Install-CommerceOptional $Root ([bool]$WithBrowser) ([bool]$WithML) $installLog
-    if ($net -ne 'keep') { Set-CommerceSwitch $Root "network-$net" $installLog }
-    Write-Ok "Commerce internet izni: $(if ((Get-CommerceNetwork $Root) -eq 'on') { 'AÇIK' } else { 'KAPALI' })"
-
     # -- 6. Kayıt, izinler, görev --------------------------------------------------------------
     Write-Step 'Kurulum kaydı ve izinler'
     Push-Location $app
@@ -299,6 +292,14 @@ try {
         PreviousVersion = $(if ($existing) { $existing.Version } else { $null })
     }
     Write-Utf8NoBom (Join-Path $Root 'install.json') ($info | ConvertTo-Json -Depth 4)
+
+
+    # -- 5b. Commerce Hunter -------------------------------------------------------------------
+    Write-Step 'Commerce Hunter denetimi'  # install.json yazıldıktan sonra: güvenlik kuralları özeti doğrulanır
+    Invoke-Native $py @('-m', 'alodbe', '--root', $Root, 'commerce', 'check') -LogFile $installLog -WorkingDirectory $app
+    Install-CommerceOptional $Root ([bool]$WithBrowser) ([bool]$WithML) $installLog
+    if ($net -ne 'keep') { Set-CommerceSwitch $Root "network-$net" $installLog }
+    Write-Ok "Commerce internet izni: $(if ((Get-CommerceNetwork $Root) -eq 'on') { 'AÇIK' } else { 'KAPALI' })"
 
     # Miras alınan izinler (ör. Authenticated Users: Modify) kaldırılır; LocalService yalnızca okur,
     # yalnızca data ve models klasörlerine yazabilir.

@@ -1,5 +1,16 @@
 # Değişiklik günlüğü
 
+## V2.0.0 — 2026-12-22 (Commerce Hunter)
+
+- Tek merkezî asistanın kullandığı 15 e-ticaret aracı, 23 alanlık bilgi bankası, 8 örnek vaka ve komut senaryoları.
+- Tarihli, kaynaklı ve düzenlenebilir vergi/komisyon parametreleri; KDV nakit akışı ile muhasebesinin ayrılması; üç senaryo.
+- 100 puanlık fırsat puanı, bağımsız güvenilirlik puanı ve kritik verisi eksik ürünlerde otomatik onay engeli.
+- Kalıcı görev kuyruğu, isteğe bağlı otonom araştırma, günlük TOP 100, haftalık kategori analizi, Excel aktarımı.
+- Commerce AI paneli (18 bölüm, mobil uyumlu) ve sohbette Türkçe komutlar.
+- Sürümlü öğrenme kuralları: taslak, geçmiş veride sınama, kullanıcı onayı, geri çekme.
+- Şema 4 (yalnızca yeni `commerce_*` tabloları). HEALTHCHECK, TRAIN ve ROLLBACK betikleri.
+- Not: eski Akademi arşivinin dış `install.ps1` betiği V2.0.0'ı tanımaz. Onaylı eğitim kayıtları korunur; Akademi'yi ilk kez kuracaksanız önce onu, sonra V2.0.0'ı kurun.
+
 ## V1.2.2 — Hız ve Eğitim
 
 - Kalıcı Hızlı, Dengeli ve Eğitim profilleri, sohbet akışı, son yanıt hızı ve profilli ölçüm geçmişi.

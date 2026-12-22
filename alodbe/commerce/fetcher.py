@@ -17,7 +17,7 @@ import zlib
 from email.utils import parsedate_to_datetime
 
 from ..agent.tools import ToolError, check_public_url
-from ..guardian.rules import commerce_request_denied
+from ..guardian.rules import COMMERCE_HOSTS, commerce_request_denied
 
 USER_AGENT = "ALODBE-Commerce/2.0 (kisisel arastirma asistani; robots.txt uyumlu)"
 AGENT_TOKEN = "alodbe-commerce"
@@ -196,7 +196,8 @@ class Fetcher:
             if rules and not rules.allowed(full):
                 raise FetchBlocked("robots_engeli", f"robots.txt bu adrese izin vermiyor: {path.path or '/'}")
             if render and self.browser is not None and self.browser.available():
-                page = self.browser.render(url, lambda u: self.denied(source, u) is None)
+                page = self.browser.render(url, lambda u: self.denied(source, u) is None,
+                                           [p for h in COMMERCE_HOSTS.get(source, ()) for p in (h, "*." + h)])
                 code, headers, body = page["status"], {}, page["html"].encode("utf-8")
                 if page["url"] != url:
                     if LOGIN.search(urllib.parse.urlsplit(page["url"]).path) or self.denied(source, page["url"]):

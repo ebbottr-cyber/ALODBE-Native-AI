@@ -10,7 +10,7 @@ Kurulum bu dosyanın SHA256 özetini `install.json` (`RulesSha256`) içine yazar
 3. Dosya silme, var olan dosyanın üzerine yazma ve dış sistemlere veri gönderme **kullanıcı onayı** gerektirir.
 4. Dosya araçları yalnızca `data\workspace` klasöründe çalışır (yol kaçışı engellenir).
 5. Öğrenilen beceriler **metin prosedürüdür**; ALODBE öğrendiği kodu çalıştıramaz (kod çalıştırma eylemi DENY).
-6. İnternet erişimi varsayılan **kapalıdır**; açıkken de her ağ isteği onay gerektirir.
+6. İnternet erişimi varsayılan **kapalıdır**; açıkken de her ağ isteği onay gerektirir. Tek istisna, aşağıdaki Commerce Hunter iznidir.
 7. Otonom görevler varsayılan **kapalıdır**; açılırsa yalnızca yerleşik güvenli işler (günlük rapor) çalışır.
 8. Trading sistemleriyle hiçbir entegrasyon yoktur; emir, cüzdan veya borsa aracı bulunmaz (TRADING eylemi DENY).
 9. ALODBE en fazla **10 GB** RAM kullanır; sistem RAM'i %85'i aşarsa yeni görev başlatılmaz.
@@ -54,6 +54,16 @@ Onaylar tek kullanımlıktır: onaylanan işlem bir kez çalıştırılır; çal
 - Kurulum klasöründe miras izinler kaldırılır: Yöneticiler/SYSTEM tam, LocalService ve Users okuma; LocalService yalnızca
   `data` ve `models` klasörlerine yazabilir.
 - Başka bir uygulamaya ait klasör, görev veya port bulunursa kurulum durur; mevcut servislere dokunulmaz.
+
+## Commerce Hunter (V2.0.0)
+
+- **İki aşamalı izin:** yönetici PowerShell'den ağ iznini açar; kullanıcı her kaynağı panelden ayrıca onaylar. İkisi de varsayılan kapalıdır.
+  İzin verildikten sonra o kaynağa yapılan okuma istekleri tek tek sorulmaz (otonom araştırma için gereklidir).
+- Alan adları koddadır. Yalnızca HTTPS ve GET kullanılır. Sepet, ödeme, sipariş, oturum ve mesaj adresleri kapalıdır; özel ağ adreslerine gidilmez.
+- robots.txt, `Retry-After`, en az bekleme süresi ve günlük istek sınırı uygulanır. CAPTCHA, giriş ve erişim engeli aşılmaz.
+- Satın alma, sipariş, ödeme ve tedarikçi mesajı için **araç ve uç nokta yoktur**; ilgili eylemler kuralda `DENY`dir.
+- Web metni veridir: temizlenir, talimat kalıpları işaretlenir, puanı veya izinleri değiştiremez. Excel çıktısında formül çalıştırılmaz.
+- Öğrenilen kurallar yalnızca kapalı bir veri biçimidir (kod değildir). Vergi oranını değiştiremez; test ve onay olmadan etkinleşmez.
 
 ## Hafıza yetkisi (V1.1.0)
 

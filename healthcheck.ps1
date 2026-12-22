@@ -24,8 +24,9 @@ $task = Get-ScheduledTask -TaskName $script:TaskName -ErrorAction SilentlyContin
 if (-not $task) { Check 'Görev' 'HATA' 'kayıtlı değil' }
 elseif ([string]$task.State -ne 'Running') { Check 'Görev' 'HATA' "$($task.State); start.ps1 ile başlatın" }
 else { Check 'Görev' 'TAMAM' "çalışıyor ($($task.Principal.UserId))" }
-$open = @(Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue | Where-Object { @('0.0.0.0', '::') -contains [string]$_.LocalAddress })
-if ($open.Count) { Check 'Port' 'HATA' "$Port tüm ağa açık dinleniyor" } else { Check 'Port' 'TAMAM' "$Port yalnızca yerel" }
+$listen = @(Get-NetTCPConnection -LocalPort $Port -State Listen -ErrorAction SilentlyContinue)
+$open = @($listen | Where-Object { @('0.0.0.0', '::') -contains [string]$_.LocalAddress })
+if ($open.Count) { Check 'Port' 'HATA' "$Port tüm ağa açık dinleniyor" } elseif (-not $listen.Count) { Check 'Port' 'HATA' "$Port dinlenmiyor" } else { Check 'Port' 'TAMAM' "$Port yalnızca yerel" }
 
 Disable-ProxyForLocal
 $health = Get-Health $Port

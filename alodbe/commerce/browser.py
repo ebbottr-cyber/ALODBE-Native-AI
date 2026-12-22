@@ -19,12 +19,15 @@ class Browser:
         return self.enabled and importlib.util.find_spec("playwright") is not None and \
             (bool(self.executable) or self.runtime.is_dir())
 
-    def render(self, url: str, permitted) -> dict:
+    def render(self, url: str, permitted, hosts=()) -> dict:
         from playwright.sync_api import Error, sync_playwright
         from .fetcher import USER_AGENT, FetchBlocked
         if self.guardian:
             self.guardian.check_new_task()
         os.environ.setdefault("PLAYWRIGHT_BROWSERS_PATH", str(self.runtime))
+
+        # route() sunucu yönlendirmelerini görmez; bu yüzden izinli alan adları dışındaki her şey ad çözümünde de kapatılır.
+        rules = "--host-resolver-rules=" + ", ".join(["MAP * ~NOTFOUND", *(f"EXCLUDE {h}" for h in hosts)])
 
         def route(r):
             request = r.request
@@ -35,7 +38,7 @@ class Browser:
         try:
             with sync_playwright() as p:
                 browser = p.chromium.launch(executable_path=self.executable, headless=True,
-                                            args=["--disable-gpu", "--renderer-process-limit=1"])
+                                            args=["--disable-gpu", "--renderer-process-limit=1", rules])
                 try:
                     context = browser.new_context(user_agent=USER_AGENT, locale="tr-TR", accept_downloads=False,
                                                   service_workers="block")
