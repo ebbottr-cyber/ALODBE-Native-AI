@@ -1,3 +1,31 @@
+# Test raporu — ALODBE Personal AI V2 Sesli komut (V2.2.0)
+
+Tarih: 2026-12-22. **PASS** yalnızca gerçekten çalıştırılıp geçen testtir. Çalıştırılamayanlar **NOT_RUN** olarak işaretlidir.
+
+Ortam: Linux x86_64 (**Windows değil**), 4 çekirdek, Python 3.12.3, Chromium (Playwright), pwsh 7.4.6. Ses modelleri gerçek, dil modeli sahtedir.
+
+| Test grubu | Sonuç |
+|---|---|
+| Birim ve entegrasyon (`unittest`) | 258 test: **254 PASS, 0 FAIL, 4 atlandı** (gerçek llama-server/GGUF gerektiren iki test, Windows Job Object, gerçek ses testi). Gerçek ses testi ayrıca çalıştırıldı: **PASS** |
+| Ses paketleri kurulu değilken ses ve panel testleri | **PASS** |
+| Sesli asistan paneli, betikli mikrofon | **31/31 PASS** |
+| Günlük yaşam, Commerce AI, 3D ofis, Akademi, uzaktan erişim (regresyon) | **25/25, 52/52, 33/33, 15/15, 11/11 PASS** |
+| Tarayıcıdan sunucuya gerçek ses zinciri (kayıttan mikrofon, gerçek tanıma ve ses) | Son koşuda **5/5 komut anlaşıldı** |
+| Kurulum zinciri, taklit Windows komutlarıyla: 2.1.0 → 2.2.0 `-WithVoice`, bozuk güncellemede geri dönüş, ayar, durdurma, yedek, geri dönüş, yeniden yükseltme, sıfırdan kurulum | **PASS** (HEALTHCHECK yalnızca Linux'ta olmayan Job Object nedeniyle hata verdi) |
+| 1.2.2 → 2.2.0, geri dönüş, yeniden yükseltme | **PASS** |
+| Gerçek insan sesi, gerçek mikrofon, ev ortamı, telefon | **NOT_RUN** |
+| Gerçek Windows Server 2022 (`-WithVoice` dâhil) | **NOT_RUN** |
+| Gerçek 8B modelle sesli cevap süresi | **NOT_RUN** |
+
+- Tanıma testlerinde konuşan, bilgisayar sesidir (iki farklı Türkçe ses). İnsan sesindeki başarı ölçülmedi.
+- Eklenen gürültüde (sessiz konuşan seste yaklaşık 10 dB) "Alodbe" adı bazı denemelerde kaçtı; ad duyulmazsa komut çalışmaz.
+- Tanıma süresi: sabit komutta 0,3–0,5 sn, diğerlerinde 1–3,2 sn. Buna yarım saniyelik konuşma sonu beklemesi eklenir. Model yüklemesi 3–17 sn sürdü.
+- Kurulum zinciri, ses paketi yokken oluşan bir hatayı yakaladı (500 yanıtı); düzeltilip zincir baştan çalıştırıldı.
+
+---
+
+## Arşiv · V2.1.0 sonuçları
+
 # Test raporu — ALODBE Personal AI V2 Kişisel Asistan (V2.1.0)
 
 Tarih: 2026-12-22. **PASS** yalnızca gerçekten çalıştırılıp geçen testtir. Çalıştırılamayanlar **NOT_RUN** olarak işaretlidir.
