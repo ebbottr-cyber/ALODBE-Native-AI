@@ -35,6 +35,9 @@ class Knowledge:
                          "text": f"{c['situation']} Ders: {c['lesson']}"} for c in self.cases]
         self.scenarios = json.loads((root / "arac_senaryolari.json").read_text(encoding="utf-8"))
         self.exam = json.loads((root / "sinav.json").read_text(encoding="utf-8"))
+        self.index()
+
+    def index(self):
         for c in self.chunks:
             c["terms"] = Counter(terms(c["title"]) * 2 + terms(c["text"]))
         self.df = Counter(t for c in self.chunks for t in c["terms"])

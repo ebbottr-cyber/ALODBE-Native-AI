@@ -65,6 +65,12 @@ Onaylar tek kullanımlıktır: onaylanan işlem bir kez çalıştırılır; çal
 - Web metni veridir: temizlenir, talimat kalıpları işaretlenir, puanı veya izinleri değiştiremez. Excel çıktısında formül çalıştırılmaz.
 - Öğrenilen kurallar yalnızca kapalı bir veri biçimidir (kod değildir). Vergi oranını değiştiremez; test ve onay olmadan etkinleşmez.
 
+## Kendi kendine eğitim (V2.1.0)
+
+- Ders yalnızca paketteki bilgi bankasından bir bölüm olabilir; model, web veya sohbet metni ders olamaz. Kontrol sorusunu bozan ders etkinleştirilemez.
+- Kaynak kod, izinler, güvenlik kuralları ve model ağırlıkları değişmez. Dersler kapatılabilir; denemeler ve sonuçları saklanır.
+- Model, günlük araçla kayıt ekleyebilir; silme, kapatma ve sözlük değişikliği yalnızca kullanıcının kendi mesajıyla veya panelden olur.
+
 ## Hafıza yetkisi (V1.1.0)
 
 - Kapsamlar backend'de denetlenir: `shared` herkes, `employee` sahibi ve yöneticiler (EMRE, BERFİN), `private` yalnızca yöneticiler.

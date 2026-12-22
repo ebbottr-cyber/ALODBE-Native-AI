@@ -78,8 +78,8 @@ Write-Ok "Mevcut durum saklandı: $safe"
 try {
     Write-Step 'Önceki sürüm devreye alınıyor'
     if ($restoreDb) { Copy-Db $snap (Join-Path $Root 'data') }
-    elseif ($schema -eq 3) {
-        Invoke-Native (Join-Path $venv 'Scripts\python.exe') @('-I', (Join-Path $app 'tools\set_schema.py'), $db)
+    elseif ($schema -ge 3) {
+        Invoke-Native (Join-Path $venv 'Scripts\python.exe') @('-I', (Join-Path $app 'tools\set_schema.py'), $db, [string]$schema)
     }
     Rename-Item -LiteralPath $app -NewName (Split-Path $oldApp -Leaf)
     Rename-Item -LiteralPath $venv -NewName (Split-Path $oldVenv -Leaf)

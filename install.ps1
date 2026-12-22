@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    ALODBE Personal AI V2 - Commerce Hunter (ALODBE-Native-AI V2.0.0) kurulumu (Windows Server 2022, Python 3.12, yalnızca CPU).
+    ALODBE Personal AI V2 - Commerce Hunter (ALODBE-Native-AI V2.1.0) kurulumu (Windows Server 2022, Python 3.12, yalnızca CPU).
 
 .DESCRIPTION
     Tek komutla kurulum:
@@ -59,7 +59,7 @@ $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version 2.0
 . (Join-Path $PSScriptRoot 'scripts\common.ps1')
 
-$Version = '2.0.0'
+$Version = '2.1.0'
 $Port = 8765
 $LlamaTag = 'b13527'
 $Package = $PSScriptRoot
@@ -297,6 +297,7 @@ try {
     # -- 5b. Commerce Hunter -------------------------------------------------------------------
     Write-Step 'Commerce Hunter denetimi'  # install.json yazıldıktan sonra: güvenlik kuralları özeti doğrulanır
     Invoke-Native $py @('-m', 'alodbe', '--root', $Root, 'commerce', 'check') -LogFile $installLog -WorkingDirectory $app
+    Invoke-Native $py @('-m', 'alodbe', '--root', $Root, 'assistant', 'check') -LogFile $installLog -WorkingDirectory $app
     Install-CommerceOptional $Root ([bool]$WithBrowser) ([bool]$WithML) $installLog
     if ($net -ne 'keep') { Set-CommerceSwitch $Root "network-$net" $installLog }
     Write-Ok "Commerce internet izni: $(if ((Get-CommerceNetwork $Root) -eq 'on') { 'AÇIK' } else { 'KAPALI' })"

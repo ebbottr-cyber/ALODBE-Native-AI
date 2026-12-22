@@ -11,6 +11,7 @@ from .academy.academy import Academy
 from .academy.training import Training
 from .academy.practice import NightStudy
 from .agent.agent import Agent
+from .assistant.assistant import Assistant
 from .agent.tools import Workspace, build_tools
 from .autonomous.scheduler import Scheduler
 from .autonomous.tasks import TaskManager
@@ -68,17 +69,20 @@ class Core:
         self.academy.office = self.office
         self.workspace = Workspace(config.workspace)
         self.commerce = Commerce(self.memory, self.guardian, self.engine, config)
-        self.tools = build_tools(self.memory, self.workspace, self.academy, self.commerce)
+        self.assistant = Assistant(self.memory, self.guardian, self.engine, self.academy, self.commerce)
+        self.tools = build_tools(self.memory, self.workspace, self.academy, self.commerce, self.assistant)
         self.agent = Agent(self.memory, self.guardian, self.engine, self.academy, self.tools, self.office, self.states)
         self.tasks = TaskManager(self.memory, self.guardian, self.engine, self.office, self.agent, self.academy,
                                  self.states, config)
         self.agent.tasks = self.tasks
         self.agent.commerce = self.commerce
+        self.agent.assistant = self.assistant
         self.meetings = MeetingManager(self.memory, self.engine, self.office, self.states)
         self.training = Training(self.memory, self.engine, self.guardian, self.office, self.agent, self.academy)
         self.scheduler = Scheduler(self.memory, config, self.academy, self.guardian)
         self.scheduler.office = self.office
         self.scheduler.night = NightStudy(self.training)
+        self.scheduler.study = self.assistant.study
         self.downloader = Downloader(config.models_dir)
         self.memory.event("sistem", "başlangıç", {"surum": VERSION})
 
@@ -89,6 +93,7 @@ class Core:
         self.commerce.start()
 
     def close(self):
+        self.assistant.study.stop(5)
         self.commerce.stop()
         self.scheduler.stop()
         self.tasks.stop()
@@ -126,6 +131,7 @@ class Core:
             "autonomous": "enabled" if self.config.autonomous_enabled else
                           "disabled (kullanıcı görevleri, gece programı ve bakım yedeği bağımsızdır)",
             "commerce": f"active (15 araç; ağ erişimi {'açık' if self.commerce.fetcher.enabled else 'kapalı'}; satın alma yok)",
+            "assistant": f"active (günlük araçlar, Türkçe denetimi; kendi kendine eğitim {'açık' if self.assistant.study.enabled() else 'kapalı'})",
             "voice": voice.status()["status"], "office": "active (10 karakter, 3D ofis tarayıcıda)",
             "datasets": datasets.status(self.memory)["verified_pairs"],
         }

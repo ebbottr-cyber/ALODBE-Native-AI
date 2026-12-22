@@ -1,4 +1,4 @@
-# ALODBE Personal AI V2 — Commerce Hunter (V2.0.0)
+# ALODBE Personal AI V2 — Commerce Hunter ve Kişisel Asistan (V2.1.0)
 
 ALODBE, Windows Server üzerinde **tamamen yerel** çalışan, Türkçe konuşan bir yapay zekâ ofisidir.
 Dil modeli doğrudan **llama.cpp** (`llama-server`) ile GGUF dosyasından ve yalnızca CPU üzerinde çalışır.
@@ -11,6 +11,11 @@ On karakterin hepsi tek bir ortak modeli sırayla kullanır.
 > Bu sürümde **olanlar** ve **henüz olmayanlar** ayrı ayrı yazılmıştır. Panel, uygulanmamış özellikleri
 > "planned" olarak gösterir; çalışıyormuş gibi göstermez.
 
+## 2.1.0 · Kişisel asistan
+
+Sohbette hatırlatıcı, listeler, harcama ve tarih hesabı; 33 konuluk günlük yaşam ve Türkçe bilgi bankası; her cevapta Türkçe denetimi; gece çalışan ve dersini sınamadan
+kullanmayan **kendi kendine eğitim**. Ayrıntılar ve sınırlar: [docs/KISISEL-ASISTAN.md](docs/KISISEL-ASISTAN.md).
+
 ## 2.0.0 · Commerce Hunter
 
 Mevcut asistana Çin'den tedarik ve Türkiye'de satış için ürün araştırması eklenir. Model, hafıza, sohbet, ofis ve Akademi aynen korunur.
@@ -21,11 +26,11 @@ Mevcut asistana Çin'den tedarik ve Türkiye'de satış için ürün araştırma
 2. PowerShell'i **yönetici olarak** açın ve çalıştırın:
 
 ```powershell
-cd C:\Kurulum\ALODBE-V2.0.0
+cd C:\Kurulum\ALODBE-V2.1.0
 powershell -NoProfile -ExecutionPolicy Bypass -File .\INSTALL.ps1
 ```
 
-Eski sürüm (1.0.001–1.2.2) bulunursa önce yedek alınır, sonra güncellenir. Testler, veri kaybı veya sağlık denetimi başarısız olursa eski
+Eski sürüm (1.0.001–2.0.0) bulunursa önce yedek alınır, sonra güncellenir. Testler, veri kaybı veya sağlık denetimi başarısız olursa eski
 sürüm otomatik geri yüklenir. Kurulu 8B modeliniz ve llama.cpp değiştirilmez.
 
 | Seçenek | Etkisi |
@@ -39,7 +44,7 @@ sürüm otomatik geri yüklenir. Kurulu 8B modeliniz ve llama.cpp değiştirilme
 | `UPDATE.ps1` | Paketten güncelleme; kurulum klasöründen yalnızca yukarıdaki ayarları değiştirme |
 | `START.ps1`, `STOP.ps1` | Servisi başlatma, durdurma |
 | `HEALTHCHECK.ps1` | Salt okunur sağlık denetimi (sorun varsa çıkış kodu 1) |
-| `TRAIN.ps1 [-WithModel]` | Bilgi bankası ve kural değerlendirmesi; istenirse yerel modelin e-ticaret sınavı |
+| `TRAIN.ps1 [-WithModel] [-Count 20]` | Kendi kendine eğitim ve değerlendirme; istenirse yerel modelle çalışma ve sınav |
 | `BACKUP.ps1` | Elle yedek |
 | `ROLLBACK.ps1` | Önceki sürüme dönüş; hafıza silinmez |
 
@@ -166,7 +171,7 @@ Güvenlik ekranında, bağlantının yerel mi yoksa uzaktan mı olduğu görün�
 
 ## Yalnızca uygulamayı güncelleme
 
-1. V2.0.0 ZIP dosyasını kullanın.
+1. V2.1.0 ZIP dosyasını kullanın.
 2. Bu klasörü **`C:\ALODBE-Native-AI` dışında** bir klasöre çıkarın.
 3. Yönetici PowerShell'de paket klasöründen şunu çalıştırın:
 
@@ -203,7 +208,7 @@ Tek komutla güncelleme için GitHub Release sayfasındaki komutu kullanın.
 ## Yeni kurulum
 
 ```powershell
-cd C:\Kurulum\ALODBE-V2.0.0
+cd C:\Kurulum\ALODBE-V2.1.0
 powershell -NoProfile -ExecutionPolicy Bypass -File .\INSTALL.ps1
 ```
 

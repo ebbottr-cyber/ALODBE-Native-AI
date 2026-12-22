@@ -10,6 +10,7 @@
   python -m alodbe report           Günlük gelişim raporu
   python -m alodbe rules-digest     Güvenlik kuralları özetini yazar
   python -m alodbe migrate          Veritabanı şemasını günceller ve bütünlük/sayım raporu verir (JSON)
+  python -m alodbe assistant <işlem> status | check | train [--with-model] [--count N]
   python -m alodbe commerce <işlem>  status | sources | network-on | network-off | browser-on | browser-off | train | check
   python -m alodbe upgrade-config   Yapılandırmayı yeni sürüm sınırlarına getirir (yalnızca sıkılaştırır)
 """
@@ -219,6 +220,26 @@ def cmd_academy(args):
     return 0
 
 
+def cmd_assistant(args):
+    """Kişisel asistan: durum, kurulum denetimi ve kendi kendine eğitim."""
+    from .assistant.evaluate import self_check, train
+    from .core import Core
+    cfg = config_module.load(args.config, args.root)
+    core = Core(cfg)
+    try:
+        if args.action == "status":
+            status = core.assistant.study.status()
+            result = {k: status[k] for k in ("enabled", "model_ready", "areas")} | {"ok": True}
+        elif args.action == "check":
+            result = self_check(core.assistant)
+        else:
+            result = train(core.assistant, args.with_model, args.count, cfg.data_dir / "reports")
+        print(json.dumps(result, default=str))
+        return 0 if result["ok"] else 1
+    finally:
+        core.close()
+
+
 def cmd_commerce(args):
     """Commerce Hunter yönetimi. Ağ erişimi yalnızca buradan (yönetici) açılır; kaynak izinleri panelden verilir."""
     cfg_path = config_module.Path(args.config) if args.config else \
@@ -293,6 +314,11 @@ def main(argv=None) -> int:
     academy.add_argument("path", nargs="?", default="")
     academy.add_argument("--pack", action="append", default=[])
     academy.set_defaults(func=cmd_academy)
+    assistant = sub.add_parser("assistant", help="Kişisel asistan ve kendi kendine eğitim")
+    assistant.add_argument("action", choices=["status", "check", "train"])
+    assistant.add_argument("--with-model", action="store_true", help="train: gerçek dil modeliyle çalışma ve ayrı sınav")
+    assistant.add_argument("--count", type=int, default=20, choices=range(0, 101), metavar="0-100")
+    assistant.set_defaults(func=cmd_assistant)
     commerce = sub.add_parser("commerce", help="Commerce Hunter yönetimi")
     commerce.add_argument("action", choices=["status", "sources", "network-on", "network-off", "browser-on", "browser-off", "train", "check"])
     commerce.add_argument("--with-model", action="store_true", help="train: gerçek dil modeliyle uzmanlık sınavı")

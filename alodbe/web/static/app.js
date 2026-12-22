@@ -1,6 +1,7 @@
 // ALODBE panel: tüm ekranlar gerçek backend API'lerine bağlıdır (sahte veri veya işlevsiz düğme yoktur).
 import { Voice } from "/static/voice.js";
 import { commerce } from "/static/commerce.js";
+import { daily } from "/static/daily.js";
 
 const $ = (id) => document.getElementById(id);
 const GB = 1024 ** 3;
@@ -111,6 +112,10 @@ document.querySelectorAll("#tabs button").forEach((button) => button.addEventLis
 $("menu-btn").addEventListener("click", () => document.body.classList.toggle("nav-open"));
 
 loaders.commerce = commerce({ el, api, run, act, toast });
+loaders.daily = daily({ el, api, run, act, toast, isOpen: () => current === "daily", notify: (r) => {
+  toast("⏰ " + r.text);
+  if ("Notification" in window && Notification.permission === "granted" && localStorage.getItem("alodbe.notify") === "yes") new Notification("ALODBE · Hatırlatıcı", { body: r.text, tag: "alodbe-r-" + r.id });
+} });
 
 // -- sağlık -----------------------------------------------------------------------
 async function refreshHealth() {

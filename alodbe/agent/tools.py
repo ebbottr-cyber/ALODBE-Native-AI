@@ -161,7 +161,7 @@ def fetch_url(args: dict) -> str:
         return resp.read(MAX_FILE_BYTES).decode("utf-8", "replace")
 
 
-def build_tools(memory, workspace: Workspace, academy=None, commerce=None) -> dict[str, Tool]:
+def build_tools(memory, workspace: Workspace, academy=None, commerce=None, assistant=None) -> dict[str, Tool]:
     def search(args):
         rows = memory.search(str(args.get("sorgu", "")), limit=5, employee=CURRENT_EMPLOYEE.get())
         return "\n".join(f"[#{r['id']}] {r['content']} (kaynak: {r['source']}, güven {r['confidence']:.1f})"
@@ -209,6 +209,9 @@ def build_tools(memory, workspace: Workspace, academy=None, commerce=None) -> di
     if commerce is not None:
         tools.append(Tool("eticaret", "Kayıtlı ürün, kârlılık, gümrük, rakip ve ithalat bilgisini sorgular; satın alma yapamaz",
                           '{"istek": "En az %30 marjlı ürünleri listele"}', Action.COMMERCE_RESEARCH, commerce.tool))
+    if assistant is not None:
+        tools.append(Tool("gunluk", "Hatırlatıcı kurar, alışveriş/yapılacaklar listesine ekler, harcama kaydeder, tarih ve ölçü hesaplar",
+                          '{"istek": "yarın 9\'da faturayı ödememi hatırlat"}', Action.MEMORY_WRITE, assistant.tool))
     return {tool.name: tool for tool in tools}
 
 

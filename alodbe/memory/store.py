@@ -14,9 +14,11 @@ from collections import OrderedDict
 from contextlib import contextmanager
 from pathlib import Path
 
-SCHEMA_VERSION = 4
+SCHEMA_VERSION = 5
 # V1.2.x -> V2.0.0 (Commerce Hunter): yalnızca yeni commerce_* tabloları.
 MIGRATION_V4 = Path(__file__).parents[1] / "commerce" / "migrations" / "0004_commerce.sql"
+# V2.0.0 -> V2.1.0: yalnızca yeni assistant_* tabloları.
+MIGRATION_V5 = Path(__file__).parents[1] / "assistant" / "migrations" / "0005_assistant.sql"
 APPLICATION_ID = 0x414C4F44  # "ALOD"
 
 SCHEMA = """
@@ -292,6 +294,16 @@ class Memory:
                         self._db.execute("ROLLBACK")
                     raise
                 self.migrated_from = self.migrated_from or 3
+                version = 4
+            if version == 4:
+                try:
+                    self._db.executescript("BEGIN IMMEDIATE;" + MIGRATION_V5.read_text(encoding="utf-8") +
+                                           "PRAGMA user_version=5;COMMIT;")
+                except sqlite3.Error:
+                    if self._db.in_transaction:
+                        self._db.execute("ROLLBACK")
+                    raise
+                self.migrated_from = self.migrated_from or 4
             self.fts = bool(self._db.execute(
                 "SELECT 1 FROM sqlite_master WHERE name='facts_fts'").fetchone())
 

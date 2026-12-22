@@ -325,7 +325,7 @@ class UpdatePathTest(TempRoot):
         mig = self.run_cli("-m", "alodbe", "--root", str(self.tmp), "migrate")
         self.assertEqual(mig.returncode, 0, mig.stdout + mig.stderr)
         report = json.loads(mig.stdout)
-        self.assertEqual((report["schema"], report["migrated_from"], report["integrity"]), (4, 1, "ok"))
+        self.assertEqual((report["schema"], report["migrated_from"], report["integrity"]), (5, 1, "ok"))
         after = self.run_cli("-I", "tools/db_check.py", str(db), "--compare", str(self.tmp / "before.json"))
         self.assertEqual(after.returncode, 0, after.stdout)
         self.assertEqual(json.loads(after.stdout)["problems"], [])

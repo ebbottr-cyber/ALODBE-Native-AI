@@ -18,6 +18,7 @@
     <div id="health" class="pill">Durum yükleniyor…</div>
   </div>
 </header>
+<div id="reminder-banner" class="hidden" role="alert"></div>
 <aside id="morning-banner" class="hidden" role="status">
   <strong id="morning-head"></strong>
   <button class="small secondary" id="morning-open">Sonuçları gör</button>
@@ -27,6 +28,7 @@
 <nav id="tabs" aria-label="Ekranlar">
   <button data-tab="office" class="active">🏢 3D Ofis</button>
   <button data-tab="chat">💬 Sohbet</button>
+  <button data-tab="daily">🌿 Günlük yaşam</button>
   <button data-tab="commerce">🛒 Commerce AI</button>
   <button data-tab="staff">👥 Çalışanlar</button>
   <button data-tab="meetings">🗓 Toplantılar</button>
@@ -87,6 +89,13 @@
         </form>
       </div>
     </div>
+  </section>
+
+  <!-- GÜNLÜK YAŞAM -->
+  <section id="tab-daily" class="tab">
+    <div class="cx-title"><h2>Günlük yaşam</h2><small>Hatırlatıcı, listeler, harcama, Türkçe ve kendi kendine eğitim</small></div>
+    <div id="dy-tabs" role="navigation" aria-label="Günlük yaşam bölümleri"></div>
+    <div id="dy-view" aria-live="polite"></div>
   </section>
 
   <!-- COMMERCE AI -->

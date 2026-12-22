@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    ALODBE Personal AI V2 - Commerce Hunter: V1.0.001 - V1.2.2 kurulumunu V2.0.0'a yükseltir; veriler korunur.
+    ALODBE Personal AI V2 - Commerce Hunter: V1.0.001 - V2.0.0 kurulumunu V2.1.0'a yükseltir; veriler korunur.
 
 .DESCRIPTION
     Kullanım (yönetici PowerShell, paketin açıldığı klasörde):
@@ -42,10 +42,10 @@ Set-StrictMode -Version 2.0
 $Package = if ($PSScriptRoot) { $PSScriptRoot } else { Split-Path -Parent $MyInvocation.MyCommand.Path }
 . (Join-Path $Package 'scripts\common.ps1')
 
-$Version = '2.0.0'
+$Version = '2.1.0'
 $Port = 8765
 $Stamp = Get-Date -Format 'yyyyMMdd-HHmmss'
-$Supported = @('1.0.001', '1.1.0', '1.1.1', '1.2.0', '1.2.1', '1.2.2', '2.0.0')
+$Supported = @('1.0.001', '1.1.0', '1.1.1', '1.2.0', '1.2.1', '1.2.2', '2.0.0', '2.1.0')
 
 Write-Host ''
 Write-Host "ALODBE-Native-AI $Version güncellemesi" -ForegroundColor White
@@ -208,7 +208,7 @@ try {
     try { $migOut = & $py -m alodbe --root $Root migrate 2>&1 | ForEach-Object { "$_" } } finally { Pop-Location }
     $migCode = $LASTEXITCODE
     $mig = ($migOut | Select-Object -Last 1) | ConvertFrom-Json
-    if ($migCode -ne 0 -or $mig.integrity -ne 'ok' -or $mig.schema -ne 4) { Fail "Göç başarısız: $($migOut -join ' ')" }
+    if ($migCode -ne 0 -or $mig.integrity -ne 'ok' -or $mig.schema -ne 5) { Fail "Göç başarısız: $($migOut -join ' ')" }
     Write-Ok "Şema $($mig.schema) (önceki: $(if ($mig.migrated_from) { $mig.migrated_from } else { 'zaten güncel' })) · SQLite bütünlük: ok"
     if ($hasDb) {
         $afterOut = & $Python -I $dbCheck $db --compare $before
@@ -240,6 +240,7 @@ try {
     # -- 7b. Commerce Hunter ---------------------------------------------------------------------------
     Write-Step 'Commerce Hunter denetimi'  # install.json yazıldıktan sonra: güvenlik kuralları özeti doğrulanır
     Invoke-Native $py @('-m', 'alodbe', '--root', $Root, 'commerce', 'check') -LogFile $log -WorkingDirectory $app
+    Invoke-Native $py @('-m', 'alodbe', '--root', $Root, 'assistant', 'check') -LogFile $log -WorkingDirectory $app
     $hadBrowser = Test-Path -LiteralPath (Join-Path $prevVenv 'Lib\site-packages\playwright')
     $hadML = Test-Path -LiteralPath (Join-Path $prevVenv 'Lib\site-packages\lightgbm')
     Install-CommerceOptional $Root ([bool]$WithBrowser -or $hadBrowser) ([bool]$WithML -or $hadML) $log

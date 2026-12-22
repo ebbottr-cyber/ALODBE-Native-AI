@@ -25,6 +25,7 @@ class Scheduler:
         self._stop = threading.Event()
         self._thread: threading.Thread | None = None
         self.night = None
+        self.study = None
         self.last_runs: dict[str, float] = {}
 
     def start(self):
@@ -83,6 +84,12 @@ class Scheduler:
         except Exception as exc:
             log.exception("Gece programı çalışmadı")
             self.memory.guardian_event("night_study_error", str(exc))
+        try:
+            if self.study and self.study.tick(now):
+                ran.append("self_study")
+        except Exception as exc:
+            log.exception("Kendi kendine eğitim başlatılamadı")
+            self.memory.guardian_event("self_study_error", str(exc))
         for name in ran:
             self.last_runs[name] = time.time()
         return ran

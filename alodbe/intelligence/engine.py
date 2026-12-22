@@ -325,6 +325,8 @@ class LlamaEngine:
                 "messages": messages, "stream": preview is not None,
                 "max_tokens": budget,
                 "temperature": float(self.settings["temperature"] if temperature is None else temperature),
+                # Tekrar cezası düşük tutulur: Türkçede ekler doğal olarak yinelenir.
+                "top_p": 0.9, "top_k": 30, "min_p": 0.05, "repeat_penalty": 1.05,
                 "chat_template_kwargs": {"enable_thinking": False},
                 "cache_prompt": True,  # ortak sistem istemi önbelleği: cevap süresini kısaltır
             }

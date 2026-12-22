@@ -1,0 +1,558 @@
+{
+ "now": "2026-12-22T15:10:00",
+ "daily": [
+  {
+   "text": "yarın 9'da doktoru aramamı hatırlat",
+   "intent": "remind",
+   "args": {
+    "text": "Doktoru aramak",
+    "due": "2026-12-23 09:00:00",
+    "repeat": null
+   }
+  },
+  {
+   "text": "Bana cuma günü akşam 7'de anneme uğramayı hatırlatır mısın?",
+   "intent": "remind",
+   "args": {
+    "text": "Anneme uğramak",
+    "due": "2026-12-25 19:00:00",
+    "repeat": null
+   }
+  },
+  {
+   "text": "her pazartesi 10'da haftalık toplantıyı hatırlat",
+   "intent": "remind",
+   "args": {
+    "text": "Haftalık toplantıyı",
+    "due": "2026-12-28 10:00:00",
+    "repeat": "hafta"
+   }
+  },
+  {
+   "text": "her gün sabah 8'de ilacımı içmemi hatırlat",
+   "intent": "remind",
+   "args": {
+    "text": "İlacımı içmek",
+    "due": "2026-12-23 08:00:00",
+    "repeat": "gun"
+   }
+  },
+  {
+   "text": "20 dakika sonra ocağı kapatmamı hatırlat",
+   "intent": "remind",
+   "args": {
+    "text": "Ocağı kapatmak",
+    "due": "2026-12-22 15:30:00",
+    "repeat": null
+   }
+  },
+  {
+   "text": "bir buçuk saat sonra çamaşırı hatırlat",
+   "intent": "remind",
+   "args": {
+    "text": "Çamaşırı",
+    "due": "2026-12-22 16:40:00",
+    "repeat": null
+   }
+  },
+  {
+   "text": "iki saat sonra çamaşırı asmamı hatırlat",
+   "intent": "remind",
+   "args": {
+    "text": "Çamaşırı asmak",
+    "due": "2026-12-22 17:10:00",
+    "repeat": null
+   }
+  },
+  {
+   "text": "7'de maçı hatırlat",
+   "intent": "remind",
+   "args": {
+    "text": "Maçı",
+    "due": "2026-12-22 19:00:00",
+    "repeat": null
+   }
+  },
+  {
+   "text": "24 Aralık 14.30'da dişçi randevumu hatırlat",
+   "intent": "remind",
+   "args": {
+    "text": "Dişçi randevumu",
+    "due": "2026-12-24 14:30:00",
+    "repeat": null
+   }
+  },
+  {
+   "text": "dokuz buçukta fırını kapatmamı hatırlat",
+   "intent": "remind",
+   "args": {
+    "text": "Fırını kapatmak",
+    "due": "2026-12-22 21:30:00",
+    "repeat": null
+   }
+  },
+  {
+   "text": "9'a çeyrek kala çıkmamı hatırlat",
+   "intent": "remind",
+   "args": {
+    "text": "Çıkmak",
+    "due": "2026-12-22 20:45:00",
+    "repeat": null
+   }
+  },
+  {
+   "text": "haftaya salı faturayı ödememi hatırlat",
+   "intent": "remind",
+   "args": {
+    "text": "Faturayı ödemek",
+    "due": "2026-12-29 09:00:00",
+    "repeat": null
+   }
+  },
+  {
+   "text": "faturayı ödememi hatırlat",
+   "intent": "remind",
+   "args": {
+    "text": "Faturayı ödemek",
+    "due": null,
+    "repeat": null
+   }
+  },
+  {
+   "text": "bu akşam çöpü atmayı hatırlat",
+   "intent": "remind",
+   "args": {
+    "text": "Çöpü atmak",
+    "due": "2026-12-22 19:00:00",
+    "repeat": null
+   }
+  },
+  {
+   "text": "her ayın 15'inde kirayı ödememi hatırlat",
+   "intent": "remind",
+   "args": {
+    "text": "Kirayı ödemek",
+    "due": "2027-01-15 09:00:00",
+    "repeat": "ay"
+   }
+  },
+  {
+   "text": "bu şarkı bana eski günleri hatırlatıyor",
+   "intent": null,
+   "args": {}
+  },
+  {
+   "text": "hatırlatıcılarımı göster",
+   "intent": "reminders",
+   "args": {}
+  },
+  {
+   "text": "#3 hatırlatıcıyı sil",
+   "intent": "reminder_close",
+   "args": {
+    "rid": 3,
+    "status": "iptal"
+   }
+  },
+  {
+   "text": "alışveriş listesine süt, ekmek ve zeytin ekle",
+   "intent": "list_add",
+   "args": {
+    "name": "alisveris",
+    "items": [
+     "süt",
+     "ekmek",
+     "zeytin"
+    ]
+   }
+  },
+  {
+   "text": "Alışveriş listemde ne var?",
+   "intent": "list_show",
+   "args": {
+    "name": "alisveris"
+   }
+  },
+  {
+   "text": "alışveriş listesinden sütü çıkar",
+   "intent": "list_done",
+   "args": {
+    "name": "alisveris",
+    "items": [
+     "sütü"
+    ]
+   }
+  },
+  {
+   "text": "yapılacaklar listeme vergi beyannamesini hazırla ekle",
+   "intent": "list_add",
+   "args": {
+    "name": "yapilacak",
+    "items": [
+     "vergi beyannamesini hazırla"
+    ]
+   }
+  },
+  {
+   "text": "yapılacaklarım",
+   "intent": "list_show",
+   "args": {
+    "name": "yapilacak"
+   }
+  },
+  {
+   "text": "markete 1.450,50 TL harcadım",
+   "intent": "money",
+   "args": {
+    "kind": "gider",
+    "amount": 1450.5,
+    "category": "market",
+    "note": "markete 1.450,50 TL harcadım",
+    "day": "2026-12-22"
+   }
+  },
+  {
+   "text": "dün benzine 2 bin lira ödedim",
+   "intent": "money",
+   "args": {
+    "kind": "gider",
+    "amount": 2000.0,
+    "category": "ulaşım",
+    "note": "dün benzine 2 bin lira ödedim",
+    "day": "2026-12-21"
+   }
+  },
+  {
+   "text": "bu ay ne kadar harcadım?",
+   "intent": "money_report",
+   "args": {
+    "start": "2026-12-01",
+    "end": "2026-12-22",
+    "title": "Bu ay"
+   }
+  },
+  {
+   "text": "Bu ay 20 bin TL maaş aldım",
+   "intent": "money",
+   "args": {
+    "kind": "gelir",
+    "amount": 20000.0,
+    "category": "maaş",
+    "note": "Bu ay 20 bin TL maaş aldım",
+    "day": "2026-12-22"
+   }
+  },
+  {
+   "text": "son harcamayı sil",
+   "intent": "money_undo",
+   "args": {}
+  },
+  {
+   "text": "saat kaç",
+   "intent": "now",
+   "args": {}
+  },
+  {
+   "text": "bugün günlerden ne?",
+   "intent": "now",
+   "args": {}
+  },
+  {
+   "text": "yılbaşına kaç gün kaldı",
+   "intent": "until",
+   "args": {
+    "day": "2027-01-01",
+    "name": "Yılbaşı"
+   }
+  },
+  {
+   "text": "29 Ekim'e kaç gün var?",
+   "intent": "until",
+   "args": {
+    "day": "2027-10-29",
+    "name": "29 Ekim Cumhuriyet Bayramı"
+   }
+  },
+  {
+   "text": "ramazan bayramına kaç gün kaldı",
+   "intent": "religious",
+   "args": {}
+  },
+  {
+   "text": "Anneler Günü'ne kaç gün var",
+   "intent": "until",
+   "args": {
+    "day": "2027-05-09",
+    "name": "Anneler Günü"
+   }
+  },
+  {
+   "text": "45 gün sonra hangi gün",
+   "intent": "until",
+   "args": {
+    "day": "2027-02-05",
+    "name": "45 gün sonra"
+   }
+  },
+  {
+   "text": "19 Mayıs 2027 hangi güne denk geliyor",
+   "intent": "until",
+   "args": {
+    "day": "2027-05-19",
+    "name": "Tarih"
+   }
+  },
+  {
+   "text": "2 su bardağı un kaç gram",
+   "intent": "convert",
+   "args": {
+    "value": 2.0,
+    "source": "su bardagi",
+    "target": "gram",
+    "material": "un"
+   }
+  },
+  {
+   "text": "3 yemek kaşığı kaç ml",
+   "intent": "convert",
+   "args": {
+    "value": 3.0,
+    "source": "yemek kasigi",
+    "target": "ml",
+    "material": null
+   }
+  },
+  {
+   "text": "350 fahrenheit kaç derece",
+   "intent": "convert",
+   "args": {
+    "value": 350.0,
+    "source": "fahrenheit",
+    "target": "santigrat",
+    "material": null
+   }
+  },
+  {
+   "text": "180 derece kaç fahrenheit",
+   "intent": "convert",
+   "args": {
+    "value": 180.0,
+    "source": "santigrat",
+    "target": "fahrenheit",
+    "material": null
+   }
+  },
+  {
+   "text": "5 mil kaç km",
+   "intent": "convert",
+   "args": {
+    "value": 5.0,
+    "source": "mil",
+    "target": "km",
+    "material": null
+   }
+  },
+  {
+   "text": "1200'ün yüzde 15'i kaç",
+   "intent": "percent",
+   "args": {
+    "kind": "of",
+    "base": 1200.0,
+    "rate": 15.0
+   }
+  },
+  {
+   "text": "%20 indirimle 850 TL kaç olur",
+   "intent": "percent",
+   "args": {
+    "kind": "off",
+    "base": 850.0,
+    "rate": 20.0
+   }
+  },
+  {
+   "text": "850 TL %20 indirimli kaç",
+   "intent": "percent",
+   "args": {
+    "kind": "off",
+    "base": 850.0,
+    "rate": 20.0
+   }
+  },
+  {
+   "text": "1.250 TL'yi 4 kişiye böl",
+   "intent": "split",
+   "args": {
+    "amount": 1250.0,
+    "people": 4
+   }
+  },
+  {
+   "text": "1453 yazıyla",
+   "intent": "words",
+   "args": {
+    "n": 1453
+   }
+  },
+  {
+   "text": "yazım denetle: herkez geldimi bilmiyorum",
+   "intent": "spell",
+   "args": {
+    "text": "herkez geldimi bilmiyorum"
+   }
+  },
+  {
+   "text": "\"Emre bey\" değil \"Emre Bey\" yazılır",
+   "intent": "spell_learn",
+   "args": {
+    "wrong": "Emre bey",
+    "right": "Emre Bey"
+   }
+  },
+  {
+   "text": "sorumluluk değil özgürlük yazılır mı",
+   "intent": null,
+   "args": {}
+  },
+  {
+   "text": "bugün neyim var",
+   "intent": "briefing",
+   "args": {}
+  },
+  {
+   "text": "neler yapabilirsin?",
+   "intent": "help",
+   "args": {}
+  },
+  {
+   "text": "hava nasıl",
+   "intent": "live",
+   "args": {
+    "what": "hava"
+   }
+  },
+  {
+   "text": "dolar kaç TL",
+   "intent": "live",
+   "args": {
+    "what": "kur"
+   }
+  },
+  {
+   "text": "bana bir hikâye anlat",
+   "intent": null,
+   "args": {}
+  },
+  {
+   "text": "Alibaba'da daha ucuz tedarikçi bul",
+   "intent": null,
+   "args": {}
+  },
+  {
+   "text": "saat kaç gibi yatmalıyım",
+   "intent": null,
+   "args": {}
+  },
+  {
+   "text": "Yarın toplantım var, nasıl hazırlanayım?",
+   "intent": null,
+   "args": {}
+  },
+  {
+   "text": "yarım saat sonra çayı kapatmamı hatırlat",
+   "intent": "remind",
+   "args": {
+    "text": "Çayı kapatmak",
+    "due": "2026-12-22 15:40:00",
+    "repeat": null
+   }
+  },
+  {
+   "text": "iyi bir uyku için ne yapmalıyım",
+   "intent": null,
+   "args": {}
+  },
+  {
+   "text": "Harcamalarımı nasıl azaltırım?",
+   "intent": null,
+   "args": {}
+  },
+  {
+   "text": "4 kişilik aile için menü yap",
+   "intent": null,
+   "args": {}
+  },
+  {
+   "text": "Stok maliyetim ne kadar?",
+   "intent": null,
+   "args": {}
+  },
+  {
+   "text": "son harcamayı sil",
+   "intent": "money_undo",
+   "args": {}
+  }
+ ],
+ "turkish": [
+  {
+   "in": "Herkez geliyormu bilmiyorum.",
+   "out": "Herkes geliyor mu bilmiyorum."
+  },
+  {
+   "in": "Türkiyede ve İstanbula gittim.",
+   "out": "Türkiye'de ve İstanbul'a gittim."
+  },
+  {
+   "in": "Türkçe'yi severim.",
+   "out": "Türkçeyi severim."
+  },
+  {
+   "in": "Birşey yada herşey olabilir.",
+   "out": "Bir şey ya da her şey olabilir."
+  },
+  {
+   "in": "85 % indirim ,sonra!!",
+   "out": "%85 indirim, sonra!"
+  },
+  {
+   "in": "`herkez` ve \"yalnış\" kalsın",
+   "out": "`herkez` ve \"yalnış\" kalsın"
+  },
+  {
+   "in": "HERKEZ geldi",
+   "out": "HERKES geldi"
+  },
+  {
+   "in": "Kendimi iyi hissediyorum, annem de geldi.",
+   "out": "Kendimi iyi hissediyorum, annem de geldi."
+  },
+  {
+   "in": "Çince öğreniyorum, çini tabak aldım.",
+   "out": "Çince öğreniyorum, çini tabak aldım."
+  },
+  {
+   "in": "1.250,50 TL ödedim, saat 14.30'da.",
+   "out": "1.250,50 TL ödedim, saat 14.30'da."
+  },
+  {
+   "in": "Bir kaç gün sonra farkettim.",
+   "out": "Birkaç gün sonra fark ettim."
+  },
+  {
+   "in": "Yemek hazırmı değilmi?",
+   "out": "Yemek hazırmı değil mi?"
+  },
+  {
+   "in": "Elektiriği kapat, elektirik gitti",
+   "out": "Elektriği kapat, elektrik gitti"
+  },
+  {
+   "in": "https://a.com/herkez,yada adresi",
+   "out": "https://a.com/herkez,yada adresi"
+  },
+  {
+   "in": "Kırmızı elma var, yemek yok.",
+   "out": "Kırmızı elma var, yemek yok."
+  }
+ ]
+}

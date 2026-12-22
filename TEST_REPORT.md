@@ -1,3 +1,30 @@
+# Test raporu — ALODBE Personal AI V2 Kişisel Asistan (V2.1.0)
+
+Tarih: 2026-12-22. **PASS** yalnızca gerçekten çalıştırılıp geçen testtir. Çalıştırılamayanlar **NOT_RUN** olarak işaretlidir.
+
+Ortam: Linux x86_64 (**Windows değil**), Python 3.12.3, Chromium (Playwright), pwsh 7.4.6. Dil modeli yok; sohbet ve eğitim testleri betikli sahte motorla yapıldı.
+
+| Test grubu | Sonuç |
+|---|---|
+| Birim ve entegrasyon (`unittest`) | 237 test: **234 PASS, 0 FAIL, 3 NOT_RUN** (gerçek llama-server/GGUF gerektiren iki test, Windows Job Object) |
+| Günlük yaşam paneli, masaüstü ve iPhone 13 boyutu | **25/25 PASS** |
+| Commerce AI, 3D ofis ve Akademi panelleri (regresyon) | **52/52, 33/33, 15/15 PASS** |
+| Türkçe komut ve yazım senaryoları | **78/78 PASS** |
+| Doğru belgeyi bulma | **65/66** (bulunamayan: `turkce.32.sinav`) |
+| Kurulum zinciri, taklit Windows komutlarıyla: 2.0.0 → 2.1.0, bozuk güncellemede otomatik geri dönüş, ayar, durdurma, yedek, geri dönüş, yeniden yükseltme, sıfırdan kurulum | **PASS** |
+| 1.2.2 → 2.1.0, geri dönüş, yeniden yükseltme | **PASS** |
+| Gerçek 8B modelin Türkçesi, sınav puanı ve kendi kendine eğitimden kazancı | **NOT_RUN** (VPS'te: `TRAIN.ps1 -WithModel -Count 20`) |
+| Gerçek Windows Server 2022 kurulumu | **NOT_RUN** |
+
+- Belge bulma ilk ölçümde 57/66 idi. Bunun üzerine arama sözcükleri eklendi; bu yüzden 65/66 bağımsız bir başarı ölçümü değildir.
+- Kendi kendine eğitimde sınananlar: yanlıştan ders çıkarma, zararlı dersin reddi, çözülemeyen soruda ders eklenmemesi, düzeltmelerin önceliği, gece saati ve soru sınırı, RAM ve kullanıcı etkinliğinde bekleme.
+- Zincirde HEALTHCHECK yalnızca Job Object nedeniyle hata verdi (Linux'ta yoktur).
+- Bilgi bankası metinleri gösterilen kurumlardan birebir doğrulanmadı.
+
+---
+
+## Arşiv · V2.0.0 sonuçları
+
 # Test raporu — ALODBE Personal AI V2 Commerce Hunter (V2.0.0)
 
 Tarih: 2026-12-22. **PASS** yalnızca gerçekten çalıştırılıp geçen testtir. Çalıştırılamayanlar **NOT_RUN** olarak işaretlidir.

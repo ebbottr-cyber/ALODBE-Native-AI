@@ -80,6 +80,6 @@ class TempRoot(unittest.TestCase):
         core = self.make_core()
         core.engine.close()
         engine = FakeEngine(replies, available)
-        for part in (core, core.academy, core.agent, core.tasks, core.meetings, core.training):
+        for part in (core, core.academy, core.agent, core.tasks, core.meetings, core.training, core.assistant):
             part.engine = engine
         return core

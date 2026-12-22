@@ -1,5 +1,14 @@
 # Değişiklik günlüğü
 
+## V2.1.0 — 2026-12-22 (Kişisel asistan)
+
+- Kendi kendine eğitim: soru çözme, yanlıştan ders bulma, dersi kontrol sorusuyla sınama, aralıklı tekrar, gece programı ve panel. Kullanıcının düzeltmeleri önceliklidir.
+- Türkçe denetimi: kesin yazım yanlışlarının düzeltilmesi, yabancı dil sızmasında bir kez yeniden yazdırma, kişisel sözlük, sık hatalardan uyarı.
+- Günlük araçlar: hatırlatıcı (yinelenen dahil), alışveriş ve yapılacaklar listesi, harcama takibi, tarih, ölçü ve yüzde hesabı, gün özeti.
+- 27 günlük yaşam ve 6 Türkçe konusundan oluşan bilgi bankası; 33 çalışma ve 33 ayrı sınav sorusu.
+- Türkçe ekleri bozmamak için düşük tekrar cezası ve daha dar örnekleme ayarları.
+- Şema 5 (yalnızca yeni `assistant_*` tabloları). ROLLBACK 2.0.0 (şema 4) hedefini de destekler.
+
 ## V2.0.0 — 2026-12-22 (Commerce Hunter)
 
 - Tek merkezî asistanın kullandığı 15 e-ticaret aracı, 23 alanlık bilgi bankası, 8 örnek vaka ve komut senaryoları.

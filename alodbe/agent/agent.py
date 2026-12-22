@@ -8,6 +8,7 @@ import time
 
 from ..academy.recall import study_facts
 from ..intelligence.profiles import PROFILES
+from ..assistant.turkish import STYLE, correct
 from ..guardian.guardian import Busy
 from ..guardian.rules import Action, Decision
 from ..intelligence.engine import EngineError
@@ -43,7 +44,8 @@ HELP = """Kullanılabilir komutlar:
 /rapor                       — bugünün gelişim raporu
 /görev <hedef>               — görevi kuyruğa alır; uzmanlara dağıtılır (model gerekir)
 /ticaret <istek>             — Commerce AI: ürün, kârlılık, gümrük, rakip, sermaye, rapor
-/durum                       — sistem durumu"""
+/durum                       — sistem durumu
+Hatırlatıcı, liste, harcama ve hesap için komut gerekmez: “neler yapabilirsin?” yazın."""
 
 
 def parse_tool_call(text: str, tools: dict[str, Tool]) -> tuple[str, dict] | None:
@@ -83,6 +85,7 @@ class Agent:
         self.states = states
         self.tasks = None  # TaskManager, Core tarafından bağlanır
         self.commerce = None  # Commerce, Core tarafından bağlanır
+        self.assistant = None  # Assistant, Core tarafından bağlanır
 
     def _state(self, employee, state, detail=""):
         if self.states:
@@ -133,7 +136,7 @@ class Agent:
     def system_prompt(self, persona: str, text: str, with_tools: bool = True,
                       errors: list[dict] | None = None, study: bool = False) -> tuple[str, list[dict]]:
         persona = self.office.resolve(persona)
-        parts = [BASE_PROMPT, self.office.prompt(persona)]
+        parts = [BASE_PROMPT + "\n" + STYLE, self.office.prompt(persona)]
         prefs = self.memory.preferences()
         if prefs:
             parts.append("Kullanıcı tercihleri: " + "; ".join(f"{k}: {v}" for k, v in prefs.items()))
@@ -201,8 +204,14 @@ class Agent:
                   "tools": [], "used_memory": [], "model_used": False, "errors_checked": []}
         token = CURRENT_EMPLOYEE.set(persona)
         try:
-            trade = self._trade(text, conversation_id)
-            if trade:
+            daily = None if self.assistant is None or text.startswith("/") else self.assistant.answer(text)
+            trade = None if daily else self._trade(text, conversation_id)
+            if daily:
+                # Tarih, tutar ve hatırlatıcı modelin tahminine bırakılmaz.
+                reply = daily["text"]
+                result["tools"].append({"tool": "gunluk", "arguments": {"islem": daily["intent"]} | daily["arguments"],
+                                        "status": daily["status"], "output": reply[:4000]})
+            elif trade:
                 # E-ticaret komutları modelin tahminine bırakılmaz; araç doğrudan çalışır.
                 reply = trade["text"]
                 result["tools"].append({"tool": "eticaret", "arguments": {"islem": trade["intent"]} | trade["arguments"],
@@ -249,10 +258,9 @@ class Agent:
                     "model indirin. Bu arada /yardım ile hafıza komutlarını kullanabilirsiniz.")
         errors = self.academy.relevant_errors(text)
         prompt, facts = self.system_prompt(persona, text, errors=errors)
-        if self.commerce is not None:
-            expertise = self.commerce.knowledge.prompt(text)
-            if expertise:
-                prompt += "\n\n" + expertise
+        expertise = self.assistant.prompt(text) if self.assistant else self.commerce.knowledge.prompt(text) if self.commerce else ""
+        if expertise:
+            prompt += "\n\n" + expertise
         result["used_memory"] = [f["id"] for f in facts]
         messages = [{"role": "system", "content": prompt}]
         messages += [{"role": m["role"], "content": m["content"]} for m in history if m["role"] in ("user", "assistant")]
@@ -268,6 +276,8 @@ class Agent:
             call = parse_tool_call(answer["text"], self.tools)
             if call is None:
                 answer_text = answer["text"] or "Boş cevap üretildi; lütfen soruyu farklı ifade edin."
+                if self.assistant and answer["text"]:
+                    answer_text, result["language"] = self.assistant.finalize(text, answer, messages)
                 break
             name, args = call
             outcome = self.run_tool(name, args, origin=f"sohbet/{persona}")
@@ -351,7 +361,7 @@ class Agent:
                 answer = self.engine.chat(messages)["text"]
                 call = parse_tool_call(answer, self.tools)
                 if call is None:
-                    return {"text": answer}
+                    return {"text": correct(answer)[0]}
                 outcome = self.run_tool(*call, origin=f"görev/{employee}")
                 if outcome["status"] in ("approval", "denied"):
                     return {"text": outcome["output"], "blocked": True, "approval_id": outcome.get("approval_id")}
