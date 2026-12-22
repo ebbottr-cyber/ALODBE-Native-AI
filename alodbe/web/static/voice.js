@@ -116,7 +116,7 @@ export class Voice {
 
   status() {
     const tr = this.turkishVoice();
-    const phase = this.speaking ? "speaking" : this.busy ? "thinking" : !this.listening ? "off" : this.hearing ? "hearing" : this.awake ? "awake" : "waiting";
+    const phase = this.speaking ? "speaking" : this.busy ? "thinking" : !this.listening ? "off" : this.warming ? "warming" : this.hearing ? "hearing" : this.awake ? "awake" : "waiting";
     return {
       phase, mode: this.mode, local: this.local, tts: this.ttsSupported || this.local.ready, stt: this.sttSupported, serverAllows: this.serverAllows,
       consent: this.consent, listening: this.listening, awake: this.awake, follow: this.follow,
@@ -259,7 +259,11 @@ export class Voice {
     this.ears = new Endpointer();
     node.port.onmessage = (e) => this.chunk(e.data);
     stream.getAudioTracks()[0].onended = () => { this.stop(); this.changed({ error: "Mikrofon bağlantısı kesildi." }); };
-    this.request("/api/voice/warm", "{}", "application/json").catch((err) => this.changed({ error: err.message }));
+    // Modeller ilk açılışta yüklenir; o sırada söylenen de işlenir ama cevap gecikir.
+    this.warming = true;
+    let error;
+    this.request("/api/voice/warm", "{}", "application/json").then((r) => r.json()).then((s) => { error = s.local?.error; }, (err) => { error = err.message; })
+      .finally(() => { this.warming = false; this.changed(error ? { error } : {}); });
   }
 
   chunk(samples) {

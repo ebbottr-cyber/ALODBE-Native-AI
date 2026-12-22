@@ -94,12 +94,13 @@ const setup = async (context, { mode }) => {
     const { page, errors } = await setup(await browser.newContext({ viewport: { width: 1280, height: 850 } }), { mode: "local" });
     const reply = Buffer.alloc(44 + 3200); header(reply, 3200);
     const says = [], hears = [];
-    await page.route("**/api/voice/warm", (r) => r.fulfill({ json: {} }));
+    await page.route("**/api/voice/warm", async (r) => { await new Promise((d) => setTimeout(d, 700)); r.fulfill({ json: {} }); });
     await page.route("**/api/voice/say", (r) => { says.push(r.request().postDataJSON().text); r.fulfill({ body: reply, contentType: "audio/wav" }); });
     await page.route("**/api/voice/hear**", (r) => { hears.push([r.request().url(), r.request().postDataBuffer().length]); r.fulfill({ json: hears.length === 1 ? { kind: "command", text: "saat kaç" } : { kind: "ignored", text: "" } }); });
     await page.click('#tabs button[data-tab="voice"]');
     check("yerel seste bulut onayı istenmez", !(await page.isVisible("#voice-consent")) && /yerel/.test(await page.textContent("#voice-status")));
     await page.click("#voice-talk");
+    check("yüklenirken haber verir", await wait(page, "warming"));
     check("mikrofon sesi sunucuya gider", await (async () => { for (let i = 0; i < 60 && !hears.length; i += 1) await page.waitForTimeout(150); return hears.length > 0; })());
     check("PCM ve uyanık bilgisi", hears[0]?.[0].includes("awake=true") && hears[0][1] > 6000 && hears[0][1] <= 640000, hears[0]);
     check("cevap yerel sesle okunur", await until(page, () => /saat \d/.test(document.querySelector("#voice-log").textContent)) && /^Saat \d\d\.\d\d\.$/.test(says[0]) && (await page.evaluate(() => window.said.length)) === 0, says);

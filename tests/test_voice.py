@@ -115,6 +115,9 @@ class FakeEngine(VoiceEngine):
         super().__init__(Path("yok"), GUARD)
         self.answers, self.calls, self.busy = {models.FAST: fast, models.FULL: full}, [], busy
 
+    def _require(self):
+        pass
+
     def _speech(self, samples):
         return True
 

@@ -216,6 +216,8 @@ class WebTests(TempRoot):
         self.assertEqual(status, 400)
         self.assertIn("WithVoice", body["detail"])
         self.assertEqual(self.request("POST", "/api/voice/say", {"text": "Merhaba", "persona": "yok"})[0], 404)
+        self.assertEqual(self.request("POST", "/api/voice/hear", {"x": 1})[0], 400)
+        self.assertEqual(self.request("POST", "/api/voice/warm", {})[0], 400)
         conn = http.client.HTTPConnection("127.0.0.1", self.port, timeout=30)
         conn.request("POST", "/api/voice/hear", body=b"\0" * 700_000, headers={"Host": f"127.0.0.1:{self.port}", "X-ALODBE": "1"})
         self.assertEqual(conn.getresponse().status, 413)

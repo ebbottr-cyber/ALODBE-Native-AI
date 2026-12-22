@@ -138,7 +138,7 @@ async function refreshHealth() {
 }
 
 // -- ses ----------------------------------------------------------------------------
-const PHASES = { off: "🎙 Kapalı", waiting: "🎙 Hazır", hearing: "🎙 Duyuyor", awake: "🎙 Dinliyor", thinking: "🎙 Bakıyor", speaking: "🔊 Konuşuyor" };
+const PHASES = { off: "🎙 Kapalı", warming: "🎙 Hazırlanıyor", waiting: "🎙 Hazır", hearing: "🎙 Duyuyor", awake: "🎙 Dinliyor", thinking: "🎙 Bakıyor", speaking: "🔊 Konuşuyor" };
 async function voiceRequest(path, body, type) {
   const r = await fetch(path, { method: "POST", headers: { "X-ALODBE": "1", "Content-Type": type }, body });
   if (r.status === 401) location.href = "/login";
@@ -195,7 +195,7 @@ function renderVoiceStatus(s) {
   const listen = s.mode === "local" ? "yerel (ses bu sunucuda işlenir, saklanmaz)"
     : s.mode === "browser" ? `tarayıcı (ses buluta gidebilir) · Onay: ${s.consent ? "verildi" : "verilmedi"}${s.stt ? "" : " · bu tarayıcı desteklemiyor"}`
       : "kurulu değil. Sunucuda .\\UPDATE.ps1 -WithVoice çalıştırın";
-  const mic = { off: "kapalı", waiting: `“${(s.wakeWord || "alodbe").toUpperCase()}” demenizi bekliyor`, hearing: "sizi duyuyor", awake: "komutunuzu bekliyor (ad söylemeden konuşun)", thinking: "cevap hazırlanıyor", speaking: "konuşuyor (“ALODBE, dur” diyerek kesebilirsiniz)" }[s.phase];
+  const mic = { off: "kapalı", warming: "ses modelleri yükleniyor, birkaç saniye bekleyin", waiting: `“${(s.wakeWord || "alodbe").toUpperCase()}” demenizi bekliyor`, hearing: "sizi duyuyor", awake: "komutunuzu bekliyor (ad söylemeden konuşun)", thinking: "cevap hazırlanıyor", speaking: "konuşuyor (“ALODBE, dur” diyerek kesebilirsiniz)" }[s.phase];
   $("voice-status").replaceChildren(
     el("div", {}, `Sesli komut: ${listen}`),
     el("div", {}, `Sesli cevap: ${s.tts ? s.turkishVoice || "Türkçe ses bulunamadı (Windows: Ayarlar → Saat ve dil → Konuşma → Türkçe ses ekleyin)" : "bu tarayıcıda yok"}`),

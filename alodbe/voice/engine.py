@@ -43,12 +43,16 @@ class VoiceEngine:
         gaps = models.missing(self.root) + ([] if self.library() else ["sherpa-onnx"])
         return {"ready": not gaps, "missing": gaps, "loaded": sorted(self.loaded), "error": self.error}
 
+    def _require(self):
+        """numpy ve sherpa-onnx isteğe bağlıdır; kurulmadan içe aktarılmaz."""
+        if gaps := self.status()["missing"]:
+            raise RuntimeError(f"Yerel ses kurulu değil ({', '.join(gaps)}). Kurulum: .\\UPDATE.ps1 -WithVoice")
+
     def _model(self, name: str):
         with self._load:
             self.used = time.monotonic()
             if name not in self.loaded:
-                if gaps := self.status()["missing"]:
-                    raise RuntimeError(f"Yerel ses kurulu değil ({', '.join(gaps)}). Kurulum: .\\UPDATE.ps1 -WithVoice")
+                self._require()
                 self.guardian.check_model_load(LOAD_BYTES[name])
                 self.loaded[name] = self._build(name)
                 log.info("Ses modeli yüklendi: %s", name)
@@ -128,6 +132,7 @@ class VoiceEngine:
 
     def hear(self, pcm: bytes, awake: bool = False, only_wake: bool = False) -> dict:
         """16 kHz mono PCM16 -> komut. Uyandırma adı yoksa duyulan metin geri verilmez."""
+        self._require()
         import numpy as np
         if len(pcm) % 2 or not RATE // 5 <= len(pcm) // 2 <= MAX_SECONDS * RATE:
             raise ValueError(f"Ses 0,2 ile {MAX_SECONDS} saniye arasında, 16 kHz PCM16 olmalı")
@@ -188,6 +193,7 @@ class VoiceEngine:
 
     # -- konuşma -----------------------------------------------------------------------------
     def say(self, text: str, speed: float = 1.0) -> bytes:
+        self._require()
         import numpy as np
         line = talk.spoken(text)
         if not line:
